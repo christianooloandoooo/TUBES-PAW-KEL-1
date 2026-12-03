@@ -26,6 +26,11 @@ class User extends Authenticatable
         'role',
     ];
 
+    public function presensi(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Presensi::class);
+    }
+
     public function isPemilik(): bool
     {
         return $this->role === 'pemilik';

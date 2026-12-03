@@ -17,6 +17,7 @@
         <a href="{{ route('admin.dashboard') }}" class="d-block text-white fw-bold fs-5 text-decoration-none mb-3">{{ config('app.name') }}</a>
         <ul class="nav flex-column gap-1">
             <li><a class="nav-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}" href="{{ route('admin.dashboard') }}">Dashboard</a></li>
+            <li><a class="nav-link {{ request()->routeIs('admin.presensi-saya.*') ? 'active' : '' }}" href="{{ route('admin.presensi-saya.index') }}">Presensi Saya</a></li>
 
             {{-- Menu admin tiap modul (B/C/D) cukup bikin file ini, tidak perlu edit layout --}}
             @includeIf('modul_b.nav_admin')
