@@ -23,6 +23,8 @@ class DatabaseSeeder extends Seeder
             'role' => 'staf',
         ]);
 
+        $this->call([ShiftSeeder::class]);
+
         // Seeder modul lain: tambahkan di sini, contoh
         // $this->call([MenuSeeder::class]);
     }

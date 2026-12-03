@@ -41,7 +41,7 @@ Route::middleware(['auth', 'role:pemilik,staf'])->prefix('admin')->name('admin.'
 | Route per modul (tiap orang edit file-nya sendiri agar tidak bentrok)
 |--------------------------------------------------------------------------
 */
-foreach (['modul_b', 'modul_c', 'modul_d'] as $modul) {
+foreach (['modul_a', 'modul_b', 'modul_c', 'modul_d'] as $modul) {
     $file = __DIR__."/{$modul}.php";
     if (file_exists($file)) {
         require $file;

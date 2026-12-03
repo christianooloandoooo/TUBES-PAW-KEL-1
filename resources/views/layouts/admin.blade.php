@@ -26,6 +26,7 @@
             @if (auth()->user()->isPemilik())
                 <li class="text-uppercase small text-secondary mt-3 px-2">Pemilik</li>
                 <li><a class="nav-link {{ request()->routeIs('admin.pengguna.*') ? 'active' : '' }}" href="{{ route('admin.pengguna.index') }}">Kelola Pengguna</a></li>
+                <li><a class="nav-link {{ request()->routeIs('admin.shift.*') ? 'active' : '' }}" href="{{ route('admin.shift.index') }}">Kelola Shift</a></li>
             @endif
         </ul>
         <hr class="border-secondary">
