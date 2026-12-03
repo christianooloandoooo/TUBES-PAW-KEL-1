@@ -17,6 +17,7 @@
         <a href="{{ route('admin.dashboard') }}" class="d-block text-white fw-bold fs-5 text-decoration-none mb-3">{{ config('app.name') }}</a>
         <ul class="nav flex-column gap-1">
             <li><a class="nav-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}" href="{{ route('admin.dashboard') }}">Dashboard</a></li>
+            <li><a class="nav-link {{ request()->routeIs('admin.presensi-saya.*') ? 'active' : '' }}" href="{{ route('admin.presensi-saya.index') }}">Presensi Saya</a></li>
 
             {{-- Menu admin tiap modul (B/C/D) cukup bikin file ini, tidak perlu edit layout --}}
             @includeIf('modul_b.nav_admin')
@@ -26,6 +27,8 @@
             @if (auth()->user()->isPemilik())
                 <li class="text-uppercase small text-secondary mt-3 px-2">Pemilik</li>
                 <li><a class="nav-link {{ request()->routeIs('admin.pengguna.*') ? 'active' : '' }}" href="{{ route('admin.pengguna.index') }}">Kelola Pengguna</a></li>
+                <li><a class="nav-link {{ request()->routeIs('admin.shift.*') ? 'active' : '' }}" href="{{ route('admin.shift.index') }}">Kelola Shift</a></li>
+                <li><a class="nav-link {{ request()->routeIs('admin.presensi.*') ? 'active' : '' }}" href="{{ route('admin.presensi.index') }}">Data Presensi</a></li>
             @endif
         </ul>
         <hr class="border-secondary">
