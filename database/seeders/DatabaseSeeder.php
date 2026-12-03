@@ -26,6 +26,6 @@ class DatabaseSeeder extends Seeder
         $this->call([ShiftSeeder::class]);
 
         // Seeder modul lain: tambahkan di sini, contoh
-        // $this->call([MenuSeeder::class]);
+        $this->call([MenuSeeder::class]);
     }
 }

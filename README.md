@@ -9,7 +9,10 @@ Pelanggan **tidak perlu login**. Hanya Pemilik dan Staf yang punya akun.
 2. Salin env: `copy .env.example .env` (Windows) lalu `php artisan key:generate`
 3. Buat database kosong `coto_makassar` di phpMyAdmin
 4. Migrasi + data awal: `php artisan migrate --seed`
-5. Jalankan: `php artisan serve` (atau lewat Laragon: http://tubes-paw-kel-1.test)
+5. **Wajib, sekali per laptop:** `php artisan storage:link`
+   Foto menu disimpan di disk `public` (`storage/app/public`). Tanpa perintah ini foto menu tidak muncul
+   (gambar rusak atau kosong). Folder `public/storage` tidak ikut di Git, jadi tiap anggota harus menjalankannya sendiri setelah clone.
+6. Jalankan: `php artisan serve` (atau lewat Laragon: http://tubes-paw-kel-1.test)
 
 Akun awal:
 
@@ -38,6 +41,34 @@ Biar tidak bentrok saat merge, tiap modul punya file sendiri:
 - **Proteksi route admin**: `Route::middleware(['auth', 'role:pemilik,staf'])`. Khusus Pemilik: `role:pemilik`.
 - **Migration/Model/Controller**: file baru per fitur, jangan edit file milik modul lain.
 - **Seeder**: bikin seeder sendiri, lalu daftarkan di `DatabaseSeeder` (satu baris saja).
+
+## Catatan Modul B (Menu dan Pesanan)
+
+Controller Modul B ada di namespace `App\Http\Controllers\ModulB` supaya namanya tidak kembar dengan modul lain.
+
+**Data meja untuk testing.** Tabel `meja` milik Modul C. Sebelum Modul C jadi, form pesan (`/pesan`) butuh minimal satu meja.
+Buat manual lewat tinker (tidak ada seeder meja di Modul B):
+
+```
+php artisan tinker
+App\Models\Meja::create(['nomor_meja'=>'1','kapasitas'=>4,'status_meja'=>'kosong']);
+```
+
+Setelah itu buka `/pesan?meja=1` (meja langsung terpilih) atau `/menu`.
+Kalau `migrate:fresh` dijalankan lagi, data meja ikut hilang dan perlu dibuat ulang.
+
+**Kalau conflict di `database/seeders/DatabaseSeeder.php`.** Tiap modul menambah satu baris `$this->call([...])`.
+Saat conflict, jangan pilih salah satu sisi. Satukan semua isinya, contoh:
+
+```php
+$this->call([
+    MenuSeeder::class,      // Modul B
+    // MejaSeeder::class,   // Modul C (kalau ada)
+    // BahanBakuSeeder::class, // Modul D (kalau ada)
+]);
+```
+
+Hapus penanda `<<<<<<<`, `=======`, `>>>>>>>`, jangan ubah bagian pembuatan user pemilik dan staf di atasnya, lalu `git add` dan lanjutkan merge.
 
 ## Alur Git
 
