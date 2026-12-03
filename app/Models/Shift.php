@@ -1,0 +1,22 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Shift extends Model
+{
+    protected $table = 'shift';
+
+    protected $fillable = [
+        'nama_shift',
+        'jam_mulai',
+        'jam_selesai',
+    ];
+
+    public function presensi(): HasMany
+    {
+        return $this->hasMany(Presensi::class);
+    }
+}
