@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Admin\{PresensiSayaController, ShiftController};
+use App\Http\Controllers\Admin\{PresensiController, PresensiSayaController, ShiftController};
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -17,5 +17,8 @@ Route::middleware(['auth', 'role:pemilik,staf'])->prefix('admin')->name('admin.'
     // Khusus Pemilik
     Route::middleware('role:pemilik')->group(function () {
         Route::resource('shift', ShiftController::class)->except('show');
+
+        Route::get('presensi/rekap', [PresensiController::class, 'rekap'])->name('presensi.rekap');
+        Route::resource('presensi', PresensiController::class)->except('show');
     });
 });
