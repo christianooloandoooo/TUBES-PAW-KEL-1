@@ -8,78 +8,78 @@ use Illuminate\Http\Request;
 
 class PengeluaranController extends Controller
 {
+    public const KATEGORI = ['Bahan baku', 'Gaji', 'Listrik & air', 'Gas', 'Peralatan', 'Lainnya'];
+
     public function index(Request $request)
     {
-        $query = Pengeluaran::query();
+        $query = Pengeluaran::with('user');
 
         if ($request->filled('kategori')) {
-            $query->where('kategori', 'like', '%' . $request->input('kategori') . '%');
+            $query->where('kategori_pengeluaran', $request->kategori);
         }
-
         if ($request->filled('dari')) {
-            $query->whereDate('tanggal_pengeluaran', '>=', $request->input('dari'));
+            $query->whereDate('tanggal_pengeluaran', '>=', $request->dari);
         }
-
         if ($request->filled('sampai')) {
-            $query->whereDate('tanggal_pengeluaran', '<=', $request->input('sampai'));
+            $query->whereDate('tanggal_pengeluaran', '<=', $request->sampai);
         }
+        $request->input('urut') === 'nominal'
+            ? $query->orderByDesc('nominal')
+            : $query->latest('tanggal_pengeluaran')->latest('id');
 
-        $totalPengeluaran = (float) (clone $query)->sum('nominal');
-        $pengeluaran = $query->latest('tanggal_pengeluaran')->paginate(10)->withQueryString();
+        $total = (clone $query)->reorder()->sum('nominal');
 
-        return view('modul_d.pengeluaran.index', compact('pengeluaran', 'totalPengeluaran'));
+        return view('modul_d.pengeluaran.index', [
+            'daftar' => $query->paginate(10)->withQueryString(),
+            'total' => $total,
+            'kategori' => self::KATEGORI,
+        ]);
     }
 
     public function create()
     {
-        return view('modul_d.pengeluaran.form', ['pengeluaran' => new Pengeluaran()]);
+        return view('modul_d.pengeluaran.form', [
+            'pengeluaran' => new Pengeluaran(['tanggal_pengeluaran' => today()]),
+            'kategori' => self::KATEGORI,
+        ]);
     }
 
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'judul_pengeluaran' => ['required', 'string', 'max:150'],
-            'kategori' => ['required', 'string', 'max:80'],
-            'nominal' => ['required', 'numeric', 'gt:0'],
-            'tanggal_pengeluaran' => ['required', 'date'],
-            'catatan' => ['nullable', 'string', 'max:255'],
-        ]);
+        Pengeluaran::create($this->validasi($request) + ['user_id' => $request->user()->id]);
 
-        Pengeluaran::create([
-            ...$validated,
-            'user_id' => auth()->id(),
-        ]);
-
-        return redirect()->route('admin.pengeluaran.index')
-            ->with('success', 'Pengeluaran berhasil ditambahkan.');
+        return redirect()->route('admin.pengeluaran.index')->with('success', 'Pengeluaran tercatat.');
     }
 
     public function edit(Pengeluaran $pengeluaran)
     {
-        return view('modul_d.pengeluaran.form', compact('pengeluaran'));
+        return view('modul_d.pengeluaran.form', ['pengeluaran' => $pengeluaran, 'kategori' => self::KATEGORI]);
     }
 
     public function update(Request $request, Pengeluaran $pengeluaran)
     {
-        $validated = $request->validate([
-            'judul_pengeluaran' => ['required', 'string', 'max:150'],
-            'kategori' => ['required', 'string', 'max:80'],
-            'nominal' => ['required', 'numeric', 'gt:0'],
-            'tanggal_pengeluaran' => ['required', 'date'],
-            'catatan' => ['nullable', 'string', 'max:255'],
-        ]);
+        $pengeluaran->update($this->validasi($request));
 
-        $pengeluaran->update($validated);
-
-        return redirect()->route('admin.pengeluaran.index')
-            ->with('success', 'Pengeluaran berhasil diperbarui.');
+        return redirect()->route('admin.pengeluaran.index')->with('success', 'Pengeluaran diperbarui.');
     }
 
     public function destroy(Pengeluaran $pengeluaran)
     {
         $pengeluaran->delete();
 
-        return redirect()->route('admin.pengeluaran.index')
-            ->with('success', 'Pengeluaran berhasil dihapus.');
+        return back()->with('success', 'Pengeluaran dihapus.');
+    }
+
+    private function validasi(Request $request): array
+    {
+        return $request->validate([
+            'tanggal_pengeluaran' => 'required|date|before_or_equal:today',
+            'kategori_pengeluaran' => 'required|in:'.implode(',', self::KATEGORI),
+            'nominal' => 'required|numeric|gt:0|max:9999999999',
+            'keterangan' => 'nullable|string|max:255',
+        ], [
+            'nominal.gt' => 'Nominal harus lebih dari 0.',
+            'tanggal_pengeluaran.before_or_equal' => 'Tanggal tidak boleh di masa depan.',
+        ]);
     }
 }

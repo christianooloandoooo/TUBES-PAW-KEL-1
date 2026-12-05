@@ -9,20 +9,17 @@ class BahanBakuSeeder extends Seeder
 {
     public function run(): void
     {
-        $items = [
-            ['nama_bahan' => 'Daging Sapi', 'satuan' => 'kg', 'stok_tersedia' => 25, 'batas_minimum' => 8],
-            ['nama_bahan' => 'Jeroan Sapi', 'satuan' => 'kg', 'stok_tersedia' => 15, 'batas_minimum' => 5],
-            ['nama_bahan' => 'Kacang Tanah Sangrai', 'satuan' => 'kg', 'stok_tersedia' => 10, 'batas_minimum' => 3],
-            ['nama_bahan' => 'Bumbu Rempah Coto', 'satuan' => 'kg', 'stok_tersedia' => 6, 'batas_minimum' => 2],
-            ['nama_bahan' => 'Buras', 'satuan' => 'pcs', 'stok_tersedia' => 40, 'batas_minimum' => 15],
-            ['nama_bahan' => 'Jalangkote', 'satuan' => 'pcs', 'stok_tersedia' => 30, 'batas_minimum' => 10],
+        $data = [
+            ['Daging sapi', 'kg', 20, 5],
+            ['Jeroan sapi', 'kg', 10, 3],
+            ['Beras', 'kg', 50, 10],
+            ['Kacang tanah', 'kg', 5, 2],
+            ['Bumbu coto (rempah)', 'kg', 4, 1],
+            ['Ketupat', 'pcs', 100, 30],
+            ['Gas LPG 12 kg', 'tabung', 3, 1],
         ];
-
-        foreach ($items as $item) {
-            BahanBaku::updateOrCreate(
-                ['nama_bahan' => $item['nama_bahan']],
-                $item
-            );
+        foreach ($data as [$nama, $satuan, $stok, $min]) {
+            BahanBaku::firstOrCreate(['nama_bahan' => $nama], ['satuan' => $satuan, 'stok' => $stok, 'stok_minimum' => $min]);
         }
     }
 }

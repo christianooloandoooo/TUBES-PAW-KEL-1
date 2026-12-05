@@ -7,22 +7,30 @@ use App\Http\Controllers\ModulD\StokKeluarController;
 use App\Http\Controllers\ModulD\StokMasukController;
 use Illuminate\Support\Facades\Route;
 
+/*
+| Route Modul D: Stok, Pengeluaran, Laporan
+*/
 Route::middleware(['auth', 'role:pemilik,staf'])->prefix('admin')->name('admin.')->group(function () {
+    // Bahan baku: semua bisa lihat, hanya pemilik yang ubah
+    Route::get('bahan', [BahanBakuController::class, 'index'])->name('bahan.index');
+
+    // Stok masuk dan keluar: pemilik dan staf
     Route::get('stok-masuk', [StokMasukController::class, 'index'])->name('stok-masuk.index');
     Route::post('stok-masuk', [StokMasukController::class, 'store'])->name('stok-masuk.store');
     Route::get('stok-keluar', [StokKeluarController::class, 'index'])->name('stok-keluar.index');
     Route::post('stok-keluar', [StokKeluarController::class, 'store'])->name('stok-keluar.store');
-    Route::resource('pengeluaran', PengeluaranController::class);
 
     Route::middleware('role:pemilik')->group(function () {
-        Route::resource('bahan-baku', BahanBakuController::class);
-        Route::get('laporan', [LaporanController::class, 'index'])->name('laporan.index');
-        Route::get('laporan/cetak', [LaporanController::class, 'cetak'])->name('laporan.cetak');
-        Route::get('laporan/csv', [LaporanController::class, 'exportCsv'])->name('laporan.csv');
-    });
-});
+        Route::get('bahan/create', [BahanBakuController::class, 'create'])->name('bahan.create');
+        Route::post('bahan', [BahanBakuController::class, 'store'])->name('bahan.store');
+        Route::get('bahan/{bahan}/edit', [BahanBakuController::class, 'edit'])->name('bahan.edit');
+        Route::put('bahan/{bahan}', [BahanBakuController::class, 'update'])->name('bahan.update');
+        Route::delete('bahan/{bahan}', [BahanBakuController::class, 'destroy'])->name('bahan.destroy');
 
-Route::prefix('api/modul-d')->group(function () {
-    Route::get('/bahan-baku', [BahanBakuController::class, 'apiIndex']);
-    Route::get('/bahan-baku/{id}', [BahanBakuController::class, 'apiShow']);
+        Route::resource('pengeluaran', PengeluaranController::class)->except('show');
+
+        Route::get('laporan', [LaporanController::class, 'index'])->name('laporan.index');
+        Route::get('laporan/csv', [LaporanController::class, 'csv'])->name('laporan.csv');
+        Route::get('laporan/cetak', [LaporanController::class, 'cetak'])->name('laporan.cetak');
+    });
 });

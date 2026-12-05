@@ -1,104 +1,47 @@
-<div class="mb-3">
-    @if ($dari || $sampai)
-        <p class="text-muted mb-1">
-            Periode: <strong>{{ $dari ?: 'Awal' }}</strong> s/d <strong>{{ $sampai ?: 'Sekarang' }}</strong>
-        </p>
-    @endif
-    <p class="mb-0">
-        <strong>Total Pengeluaran:</strong> Rp {{ number_format($totalPengeluaran, 0, ',', '.') }}
-    </p>
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3"><div class="card"><div class="card-body"><div class="text-muted small">Pesanan selesai</div><div class="fs-4 fw-bold">{{ $jumlahPesanan }}</div></div></div></div>
+    <div class="col-6 col-lg-3"><div class="card"><div class="card-body"><div class="text-muted small">Total penjualan</div><div class="fs-4 fw-bold">Rp {{ number_format($penjualan, 0, ',', '.') }}</div></div></div></div>
+    <div class="col-6 col-lg-3"><div class="card"><div class="card-body"><div class="text-muted small">Total pengeluaran</div><div class="fs-4 fw-bold">Rp {{ number_format($pengeluaran, 0, ',', '.') }}</div></div></div></div>
+    <div class="col-6 col-lg-3"><div class="card"><div class="card-body"><div class="text-muted small">Laba kotor</div><div class="fs-4 fw-bold {{ $laba < 0 ? 'text-danger' : 'text-success' }}">Rp {{ number_format($laba, 0, ',', '.') }}</div></div></div></div>
 </div>
-
-<h6 class="mt-3">Bahan Baku Menipis</h6>
-<table class="table table-bordered table-sm mb-3">
-    <thead>
-        <tr>
-            <th>Bahan Baku</th>
-            <th>Stok Tersedia</th>
-            <th>Batas Minimum</th>
-        </tr>
-    </thead>
-    <tbody>
-        @forelse ($bahanMenipis as $b)
-            <tr>
-                <td>{{ $b->nama_bahan }}</td>
-                <td>{{ number_format($b->stok_tersedia, 2) }} {{ $b->satuan }}</td>
-                <td>{{ number_format($b->batas_minimum, 2) }} {{ $b->satuan }}</td>
-            </tr>
-        @empty
-            <tr><td colspan="3" class="text-center text-muted">Tidak ada bahan baku menipis.</td></tr>
-        @endforelse
-    </tbody>
-</table>
-
-<h6 class="mt-3">Riwayat Stok Masuk</h6>
-<table class="table table-bordered table-sm mb-3">
-    <thead>
-        <tr>
-            <th>Tanggal</th>
-            <th>Bahan Baku</th>
-            <th>Jumlah</th>
-            <th>Harga Satuan</th>
-        </tr>
-    </thead>
-    <tbody>
-        @forelse ($stokMasuk as $m)
-            <tr>
-                <td>{{ \Illuminate\Support\Carbon::parse($m->tanggal_masuk)->format('Y-m-d') }}</td>
-                <td>{{ $m->bahanBaku->nama_bahan ?? '-' }}</td>
-                <td>+{{ number_format($m->jumlah, 2) }}</td>
-                <td>Rp {{ number_format($m->harga_satuan, 0, ',', '.') }}</td>
-            </tr>
-        @empty
-            <tr><td colspan="4" class="text-center text-muted">Tidak ada transaksi stok masuk.</td></tr>
-        @endforelse
-    </tbody>
-</table>
-
-<h6 class="mt-3">Riwayat Stok Keluar</h6>
-<table class="table table-bordered table-sm mb-3">
-    <thead>
-        <tr>
-            <th>Tanggal</th>
-            <th>Bahan Baku</th>
-            <th>Jumlah</th>
-            <th>Keperluan</th>
-        </tr>
-    </thead>
-    <tbody>
-        @forelse ($stokKeluar as $k)
-            <tr>
-                <td>{{ \Illuminate\Support\Carbon::parse($k->tanggal_keluar)->format('Y-m-d') }}</td>
-                <td>{{ $k->bahanBaku->nama_bahan ?? '-' }}</td>
-                <td>-{{ number_format($k->jumlah, 2) }}</td>
-                <td>{{ $k->keperluan ?? '-' }}</td>
-            </tr>
-        @empty
-            <tr><td colspan="4" class="text-center text-muted">Tidak ada transaksi stok keluar.</td></tr>
-        @endforelse
-    </tbody>
-</table>
-
-<h6 class="mt-3">Rekap Pengeluaran Operasional</h6>
-<table class="table table-bordered table-sm mb-3">
-    <thead>
-        <tr>
-            <th>Tanggal</th>
-            <th>Judul Pengeluaran</th>
-            <th>Kategori</th>
-            <th>Nominal</th>
-        </tr>
-    </thead>
-    <tbody>
-        @forelse ($pengeluaran as $p)
-            <tr>
-                <td>{{ \Illuminate\Support\Carbon::parse($p->tanggal_pengeluaran)->format('Y-m-d') }}</td>
-                <td>{{ $p->judul_pengeluaran }}</td>
-                <td>{{ $p->kategori }}</td>
-                <td>Rp {{ number_format($p->nominal, 0, ',', '.') }}</td>
-            </tr>
-        @empty
-            <tr><td colspan="4" class="text-center text-muted">Tidak ada data pengeluaran.</td></tr>
-        @endforelse
-    </tbody>
-</table>
+<div class="row g-4">
+    <div class="col-lg-4">
+        <h5>Penjualan per hari</h5>
+        <table class="table table-sm table-bordered bg-white">
+            <thead class="table-light"><tr><th>Tanggal</th><th>Pesanan</th><th class="text-end">Penjualan</th></tr></thead>
+            <tbody>
+            @forelse ($perHari as $r)
+                <tr><td>{{ \Carbon\Carbon::parse($r->tgl)->format('d-m-Y') }}</td><td>{{ $r->jumlah }}</td><td class="text-end">Rp {{ number_format($r->total, 0, ',', '.') }}</td></tr>
+            @empty
+                <tr><td colspan="3" class="text-center text-muted">Tidak ada data.</td></tr>
+            @endforelse
+            </tbody>
+        </table>
+    </div>
+    <div class="col-lg-4">
+        <h5>Menu terlaris</h5>
+        <table class="table table-sm table-bordered bg-white">
+            <thead class="table-light"><tr><th>Menu</th><th>Terjual</th><th class="text-end">Penjualan</th></tr></thead>
+            <tbody>
+            @forelse ($menuLaris as $r)
+                <tr><td>{{ $r->nama_menu }}</td><td>{{ $r->terjual }}</td><td class="text-end">Rp {{ number_format($r->total, 0, ',', '.') }}</td></tr>
+            @empty
+                <tr><td colspan="3" class="text-center text-muted">Tidak ada data.</td></tr>
+            @endforelse
+            </tbody>
+        </table>
+    </div>
+    <div class="col-lg-4">
+        <h5>Pengeluaran per kategori</h5>
+        <table class="table table-sm table-bordered bg-white">
+            <thead class="table-light"><tr><th>Kategori</th><th class="text-end">Total</th></tr></thead>
+            <tbody>
+            @forelse ($perKategori as $r)
+                <tr><td>{{ $r->kategori_pengeluaran }}</td><td class="text-end">Rp {{ number_format($r->total, 0, ',', '.') }}</td></tr>
+            @empty
+                <tr><td colspan="2" class="text-center text-muted">Tidak ada data.</td></tr>
+            @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
