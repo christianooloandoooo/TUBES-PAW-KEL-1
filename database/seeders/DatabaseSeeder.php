@@ -2,10 +2,31 @@
 
 namespace Database\Seeders;
 
-use App\Models\KategoriMenu;
-use App\Models\Menu;
+use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Schema;
+
+class DatabaseSeeder extends Seeder
+{
+    public function run(): void
+    {
+        User::updateOrCreate(['email' => 'pemilik@cotomakassar.test'], [
+            'name' => 'Pemilik Coto Makassar',
+            'password' => 'pemilik123',
+            'no_hp' => '081234567890',
+            'role' => 'pemilik',
+        ]);
+
+        User::updateOrCreate(['email' => 'staf@cotomakassar.test'], [
+            'name' => 'Staf Kasir',
+            'password' => 'staf123',
+            'no_hp' => '081298765432',
+            'role' => 'staf',
+        ]);
+
+        $this->call([ShiftSeeder::class, MenuSeeder::class]);
+    }
+}
 
 class MenuSeeder extends Seeder
 {
