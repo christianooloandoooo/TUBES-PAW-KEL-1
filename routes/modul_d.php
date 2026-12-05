@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ModulD\BahanBakuController;
+use App\Http\Controllers\ModulD\PengeluaranController;
 use App\Http\Controllers\ModulD\StokKeluarController;
 use App\Http\Controllers\ModulD\StokMasukController;
 use Illuminate\Support\Facades\Route;
@@ -10,6 +11,7 @@ Route::middleware(['auth', 'role:pemilik,staf'])->prefix('admin')->name('admin.'
     Route::post('stok-masuk', [StokMasukController::class, 'store'])->name('stok-masuk.store');
     Route::get('stok-keluar', [StokKeluarController::class, 'index'])->name('stok-keluar.index');
     Route::post('stok-keluar', [StokKeluarController::class, 'store'])->name('stok-keluar.store');
+    Route::resource('pengeluaran', PengeluaranController::class);
 
     Route::middleware('role:pemilik')->group(function () {
         Route::resource('bahan-baku', BahanBakuController::class);
