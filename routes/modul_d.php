@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ModulD\BahanBakuController;
+use App\Http\Controllers\ModulD\LaporanController;
 use App\Http\Controllers\ModulD\PengeluaranController;
 use App\Http\Controllers\ModulD\StokKeluarController;
 use App\Http\Controllers\ModulD\StokMasukController;
@@ -15,6 +16,9 @@ Route::middleware(['auth', 'role:pemilik,staf'])->prefix('admin')->name('admin.'
 
     Route::middleware('role:pemilik')->group(function () {
         Route::resource('bahan-baku', BahanBakuController::class);
+        Route::get('laporan', [LaporanController::class, 'index'])->name('laporan.index');
+        Route::get('laporan/cetak', [LaporanController::class, 'cetak'])->name('laporan.cetak');
+        Route::get('laporan/csv', [LaporanController::class, 'exportCsv'])->name('laporan.csv');
     });
 });
 
