@@ -24,7 +24,11 @@ class DatabaseSeeder extends Seeder
             'role' => 'staf',
         ]);
 
-        $this->call([ShiftSeeder::class, MenuSeeder::class]);
+        $this->call([
+            ShiftSeeder::class,
+            MenuSeeder::class,
+            MejaSeeder::class,
+        ]);
     }
 }
 
