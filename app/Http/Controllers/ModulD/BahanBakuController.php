@@ -12,93 +12,63 @@ class BahanBakuController extends Controller
     {
         $query = BahanBaku::query();
 
-        if ($request->filled('cari')) {
-            $query->where('nama_bahan', 'like', '%' . $request->input('cari') . '%');
+        if ($request->filled('q')) {
+            $query->where('nama_bahan', 'like', '%'.$request->q.'%');
         }
-
-        if ($request->input('status') === 'menipis') {
-            $query->whereColumn('stok_tersedia', '<=', 'batas_minimum');
+        if ($request->input('filter') === 'menipis') {
+            $query->whereColumn('stok', '<=', 'stok_minimum');
         }
+        $query->orderBy($request->input('urut') === 'stok' ? 'stok' : 'nama_bahan');
 
-        $sort = in_array($request->input('sort'), ['nama_bahan', 'stok_tersedia', 'batas_minimum'], true)
-            ? $request->input('sort')
-            : 'nama_bahan';
-
-        $bahanBaku = $query->orderBy($sort)->paginate(10)->withQueryString();
-
-        return view('modul_d.bahan.index', compact('bahanBaku'));
+        return view('modul_d.bahan.index', ['daftar' => $query->paginate(10)->withQueryString()]);
     }
 
     public function create()
     {
-        return view('modul_d.bahan.form', ['bahan' => new BahanBaku()]);
+        return view('modul_d.bahan.form', ['bahan' => new BahanBaku(['stok' => 0, 'stok_minimum' => 0])]);
     }
 
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'nama_bahan' => ['required', 'string', 'max:100', 'unique:bahan_baku,nama_bahan'],
-            'satuan' => ['required', 'string', 'max:30'],
-            'stok_tersedia' => ['required', 'numeric', 'min:0'],
-            'batas_minimum' => ['required', 'numeric', 'min:0'],
-        ]);
+        BahanBaku::create($this->validasi($request));
 
-        BahanBaku::create($validated);
-
-        return redirect()->route('admin.bahan-baku.index')
-            ->with('success', 'Bahan baku berhasil ditambahkan.');
+        return redirect()->route('admin.bahan.index')->with('success', 'Bahan baku berhasil ditambahkan.');
     }
 
-    public function edit(BahanBaku $bahanBaku)
+    public function edit(BahanBaku $bahan)
     {
-        return view('modul_d.bahan.form', ['bahan' => $bahanBaku]);
+        return view('modul_d.bahan.form', compact('bahan'));
     }
 
-    public function update(Request $request, BahanBaku $bahanBaku)
+    public function update(Request $request, BahanBaku $bahan)
     {
-        $validated = $request->validate([
-            'nama_bahan' => ['required', 'string', 'max:100', 'unique:bahan_baku,nama_bahan,' . $bahanBaku->id],
-            'satuan' => ['required', 'string', 'max:30'],
-            'stok_tersedia' => ['required', 'numeric', 'min:0'],
-            'batas_minimum' => ['required', 'numeric', 'min:0'],
-        ]);
+        // stok tidak diubah di sini, hanya lewat stok masuk/keluar supaya riwayatnya tercatat
+        $bahan->update($this->validasi($request, $bahan));
 
-        $bahanBaku->update($validated);
-
-        return redirect()->route('admin.bahan-baku.index')
-            ->with('success', 'Bahan baku berhasil diperbarui.');
+        return redirect()->route('admin.bahan.index')->with('success', 'Bahan baku berhasil diperbarui.');
     }
 
-    public function destroy(BahanBaku $bahanBaku)
+    public function destroy(BahanBaku $bahan)
     {
-        $bahanBaku->delete();
+        if ($bahan->stokMasuk()->exists() || $bahan->stokKeluar()->exists()) {
+            return back()->with('error', 'Bahan ini sudah punya riwayat stok, jadi tidak bisa dihapus.');
+        }
+        $bahan->delete();
 
-        return redirect()->route('admin.bahan-baku.index')
-            ->with('success', 'Bahan baku berhasil dihapus.');
+        return back()->with('success', 'Bahan baku dihapus.');
     }
 
-    public function apiIndex()
+    private function validasi(Request $request, ?BahanBaku $bahan = null): array
     {
-        return response()->json([
-            'status' => 'success',
-            'data' => BahanBaku::orderBy('nama_bahan')->get(),
-        ]);
-    }
-
-    public function apiShow($id)
-    {
-        $bahan = BahanBaku::find($id);
-
+        $rules = [
+            'nama_bahan' => 'required|string|max:100|unique:bahan_baku,nama_bahan'.($bahan ? ','.$bahan->id : ''),
+            'satuan' => 'required|string|max:20',
+            'stok_minimum' => 'required|numeric|min:0|max:9999999',
+        ];
         if (! $bahan) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Bahan baku tidak ditemukan.',
-            ], 404);
+            $rules['stok'] = 'required|numeric|min:0|max:9999999';
         }
 
-        return response()->json([
-            'status' => 'success',
-            'data' => $bahan,
-        ]);
+        return $request->validate($rules);
     }
 }

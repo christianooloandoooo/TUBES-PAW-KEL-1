@@ -10,46 +10,55 @@ use Illuminate\Support\Facades\DB;
 
 class StokKeluarController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $bahanList = BahanBaku::orderBy('nama_bahan')->get();
-        $riwayatKeluar = StokKeluar::with('bahanBaku')->latest('tanggal_keluar')->paginate(10);
+        $query = StokKeluar::with('bahanBaku', 'user');
 
-        return view('modul_d.stok.keluar', compact('bahanList', 'riwayatKeluar'));
+        if ($request->filled('bahan')) {
+            $query->where('bahan_baku_id', $request->bahan);
+        }
+        if ($request->filled('dari')) {
+            $query->whereDate('tanggal_keluar', '>=', $request->dari);
+        }
+        if ($request->filled('sampai')) {
+            $query->whereDate('tanggal_keluar', '<=', $request->sampai);
+        }
+
+        return view('modul_d.stok.keluar', [
+            'daftar' => $query->latest('tanggal_keluar')->latest('id')->paginate(10)->withQueryString(),
+            'daftarBahan' => BahanBaku::orderBy('nama_bahan')->get(),
+        ]);
     }
 
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'bahan_baku_id' => ['required', 'exists:bahan_baku,id'],
-            'jumlah' => ['required', 'numeric', 'gt:0'],
-            'tanggal_keluar' => ['required', 'date'],
-            'keperluan' => ['nullable', 'string', 'max:150'],
+        $data = $request->validate([
+            'bahan_baku_id' => 'required|exists:bahan_baku,id',
+            'jumlah' => 'required|numeric|gt:0|max:9999999',
+            'tanggal_keluar' => 'required|date|before_or_equal:today',
+            'keterangan' => 'nullable|string|max:255',
+        ], [
+            'jumlah.gt' => 'Jumlah harus lebih dari 0.',
+            'tanggal_keluar.before_or_equal' => 'Tanggal tidak boleh di masa depan.',
         ]);
 
-        try {
-            DB::transaction(function () use ($validated) {
-                $bahan = BahanBaku::lockForUpdate()->findOrFail($validated['bahan_baku_id']);
+        $error = null;
+        DB::transaction(function () use ($data, $request, &$error) {
+            // kunci baris supaya dua pengeluaran bersamaan tidak bikin stok minus
+            $bahan = BahanBaku::whereKey($data['bahan_baku_id'])->lockForUpdate()->first();
+            if ((float) $data['jumlah'] > (float) $bahan->stok) {
+                $error = 'Stok '.$bahan->nama_bahan.' tidak cukup (sisa '.(float) $bahan->stok.' '.$bahan->satuan.').';
 
-                if ((float) $bahan->stok_tersedia < (float) $validated['jumlah']) {
-                    throw new \RuntimeException('Stok keluar melebihi sisa stok (' . $bahan->stok_tersedia . ' ' . $bahan->satuan . ').');
-                }
+                return;
+            }
+            StokKeluar::create($data + ['user_id' => $request->user()->id]);
+            $bahan->decrement('stok', $data['jumlah']);
+        });
 
-                StokKeluar::create([
-                    'bahan_baku_id' => $bahan->id,
-                    'user_id' => auth()->id(),
-                    'jumlah' => $validated['jumlah'],
-                    'tanggal_keluar' => $validated['tanggal_keluar'],
-                    'keperluan' => $validated['keperluan'] ?? 'Pemakaian dapur Coto Makassar Gowa',
-                ]);
-
-                $bahan->decrement('stok_tersedia', $validated['jumlah']);
-            });
-        } catch (\RuntimeException $e) {
-            return back()->withErrors(['jumlah' => $e->getMessage()])->withInput();
+        if ($error) {
+            return back()->withInput()->withErrors(['jumlah' => $error]);
         }
 
-        return redirect()->route('admin.stok-keluar.index')
-            ->with('success', 'Stok keluar berhasil dicatat.');
+        return back()->with('success', 'Stok keluar tercatat, stok bahan berkurang.');
     }
 }

@@ -1,46 +1,38 @@
 @extends('layouts.admin')
-
+@php $edit = $pengeluaran->exists; @endphp
+@section('title', $edit ? 'Edit Pengeluaran' : 'Catat Pengeluaran')
 @section('content')
-<div class="container py-3">
-    <h4>{{ $pengeluaran->exists ? 'Edit Pengeluaran' : 'Tambah Pengeluaran' }}</h4>
-    @include('modul_d.nav_admin')
-    @include('modul_d._errors')
-
-    <form method="POST" action="{{ $pengeluaran->exists ? route('admin.pengeluaran.update', $pengeluaran->id) : route('admin.pengeluaran.store') }}" class="card card-body">
-        @csrf
-        @if ($pengeluaran->exists)
-            @method('PUT')
-        @endif
-
-        <div class="mb-3">
-            <label class="form-label">Judul Pengeluaran</label>
-            <input type="text" name="judul_pengeluaran" value="{{ old('judul_pengeluaran', $pengeluaran->judul_pengeluaran) }}" class="form-control" required>
+    <h3 class="mb-3">{{ $edit ? 'Edit' : 'Catat' }} Pengeluaran</h3>
+    <div class="card shadow-sm" style="max-width: 520px">
+        <div class="card-body">
+            @include('modul_d._errors')
+            <form method="POST" action="{{ $edit ? route('admin.pengeluaran.update', $pengeluaran) : route('admin.pengeluaran.store') }}">
+                @csrf
+                @if ($edit) @method('PUT') @endif
+                <div class="mb-3">
+                    <label class="form-label">Tanggal</label>
+                    <input type="date" name="tanggal_pengeluaran" max="{{ today()->toDateString() }}" value="{{ old('tanggal_pengeluaran', optional($pengeluaran->tanggal_pengeluaran)->toDateString()) }}" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Kategori</label>
+                    <select name="kategori_pengeluaran" class="form-select" required>
+                        <option value="">Pilih kategori</option>
+                        @foreach ($kategori as $k)
+                            <option @selected(old('kategori_pengeluaran', $pengeluaran->kategori_pengeluaran) === $k)>{{ $k }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Nominal (Rp)</label>
+                    <input type="number" min="1" step="1" name="nominal" value="{{ old('nominal', $edit ? (int) $pengeluaran->nominal : '') }}" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Keterangan</label>
+                    <input name="keterangan" value="{{ old('keterangan', $pengeluaran->keterangan) }}" class="form-control" maxlength="255">
+                </div>
+                <button class="btn btn-danger">Simpan</button>
+                <a href="{{ route('admin.pengeluaran.index') }}" class="btn btn-link">Batal</a>
+            </form>
         </div>
-
-        <div class="row g-3 mb-3">
-            <div class="col-md-4">
-                <label class="form-label">Kategori</label>
-                <input type="text" name="kategori" value="{{ old('kategori', $pengeluaran->kategori ?? 'Operasional Harian') }}" class="form-control" required>
-            </div>
-            <div class="col-md-4">
-                <label class="form-label">Nominal (Rp)</label>
-                <input type="number" step="0.01" min="0.01" name="nominal" value="{{ old('nominal', $pengeluaran->nominal) }}" class="form-control" required>
-            </div>
-            <div class="col-md-4">
-                <label class="form-label">Tanggal Pengeluaran</label>
-                <input type="date" name="tanggal_pengeluaran" value="{{ old('tanggal_pengeluaran', $pengeluaran->tanggal_pengeluaran ? \Illuminate\Support\Carbon::parse($pengeluaran->tanggal_pengeluaran)->format('Y-m-d') : date('Y-m-d')) }}" class="form-control" required>
-            </div>
-        </div>
-
-        <div class="mb-3">
-            <label class="form-label">Catatan</label>
-            <input type="text" name="catatan" value="{{ old('catatan', $pengeluaran->catatan) }}" class="form-control">
-        </div>
-
-        <div class="d-flex gap-2">
-            <button type="submit" class="btn btn-primary">Simpan</button>
-            <a href="{{ route('admin.pengeluaran.index') }}" class="btn btn-secondary">Kembali</a>
-        </div>
-    </form>
-</div>
+    </div>
 @endsection
