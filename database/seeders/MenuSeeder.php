@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\KategoriMenu;
 use App\Models\Menu;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Schema;
@@ -11,12 +10,13 @@ class MenuSeeder extends Seeder
 {
     public function run(): void
     {
-        if (!Schema::hasTable('kategori_menu') || !Schema::hasTable('menu')) {
+        if (!Schema::hasTable('menu')) {
             return;
         }
 
         $hargaMenu = [
             'Barongko' => 13500,
+            'Coto Makassar' => 34500,
             'Coto Lidah' => 43500,
             'Peyek Kacang' => 15000,
             'Sop Konro' => 100000,
@@ -27,6 +27,16 @@ class MenuSeeder extends Seeder
             'Kacang' => 4500,
             'Buras' => 7000,
             'Ketupat' => 5000,
+
+            // Harga yang diperbarui
+            'Nasi' => 10000,
+            'Nasi Putih' => 10000,
+            'Tambahan' => 8000,
+
+            // Minuman
+            'Jeruk Nipis (Es/Hangat)' => 20000,
+            'Teh Manis (Es/Hangat)' => 8000,
+            'Jeruk (Es/Hangat)' => 18000,
         ];
 
         $hasStatusMenu = Schema::hasColumn('menu', 'status_menu');
@@ -38,24 +48,15 @@ class MenuSeeder extends Seeder
                 continue;
             }
 
-            $menu->update([
+            $data = [
                 'harga' => $harga,
-            ]);
+            ];
 
             if ($hasStatusMenu && !$menu->status_menu) {
-                $menu->update(['status_menu' => 'tersedia']);
+                $data['status_menu'] = 'tersedia';
             }
-        }
 
-        $hargaLainnya = [
-            'Jeruk Nipis (Es/Hangat)' => 20000,
-            'Teh Manis (Es/Hangat)' => 8000,
-            'Jeruk (Es/Hangat)' => 18000,
-        ];
-
-        foreach ($hargaLainnya as $nama => $harga) {
-            Menu::where('nama_menu', $nama)
-                ->update(['harga' => $harga]);
+            $menu->update($data);
         }
     }
 }
