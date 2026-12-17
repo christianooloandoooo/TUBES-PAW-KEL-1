@@ -1,4 +1,3 @@
-
 @extends('layouts.public')
 
 @section('title', 'Beranda')
@@ -9,29 +8,41 @@
     :root {
         --maroon: #800000;
         --maroon-dark: #600000;
+        --red-text: #b3001b;
+        --shadow-float: 0 10px 25px rgba(104, 0, 24, .15), 0 3px 8px rgba(104, 0, 24, .10);
+        --shadow-float-hover: 0 18px 40px rgba(104, 0, 24, .22), 0 6px 14px rgba(104, 0, 24, .12);
+    }
+
+    /* EFEK NGAMBANG (dipakai bersama) */
+    .floating {
+        box-shadow: var(--shadow-float);
+        transition: transform .3s ease, box-shadow .3s ease;
+    }
+
+    @media (hover: hover) {
+        .floating:hover {
+            transform: translateY(-6px);
+            box-shadow: var(--shadow-float-hover);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .floating { transition: none; }
+        .floating:hover { transform: none; }
     }
 
     /* HERO SECTION */
     .hero-section {
-        background:
-            linear-gradient(rgba(0,0,0,.55), rgba(0,0,0,.55)),
-            url('https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=1600&q=80');
-
-        background-size: cover;
-        background-position: center;
-        min-height: 400px;
+        background: url('{{ asset('image/hero-coto.jpg') }}') center / cover no-repeat;
+        aspect-ratio: 1920 / 600;
+        min-height: 0;
         display: flex;
-        align-items: center;
+        align-items: flex-end;
         justify-content: center;
         text-align: center;
         color: white;
-        border-radius: 12px;
-        padding: 40px 20px;
-    }
-
-    .hero-section h1 {
-        font-size: 42px;
-        font-weight: bold;
+        border-radius: 14px;
+        padding: 0 20px clamp(10px, 3vw, 28px);
     }
 
     /* NAVBAR MAROON */
@@ -61,7 +72,35 @@
         color: #ffd6d6 !important;
     }
 
-    /* TOMBOL */
+    /* TOMBOL MENU (responsif) */
+    .btn-menu {
+        display: inline-block;
+        background-color: var(--maroon);
+        border: 2px solid var(--maroon);
+        color: #fff;
+        font-weight: 600;
+        border-radius: 8px;
+        font-size: clamp(.85rem, 1.6vw, 1.1rem);
+        padding: clamp(.4rem, 1.2vw, .7rem) clamp(1rem, 3vw, 1.75rem);
+        min-height: 40px;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, .25);
+        transition: background-color .2s, color .2s, border-color .2s, transform .1s;
+    }
+
+    /* saat disentuh / diklik: putih, teks merah */
+    .btn-menu:hover,
+    .btn-menu:focus-visible,
+    .btn-menu:active {
+        background-color: #fff !important;
+        color: var(--red-text) !important;
+        border-color: var(--red-text) !important;
+    }
+
+    .btn-menu:active {
+        transform: scale(.97);
+    }
+
+    /* TOMBOL LAMA (dipakai halaman lain) */
     .btn-danger {
         background-color: var(--maroon) !important;
         border-color: var(--maroon) !important;
@@ -73,16 +112,20 @@
         border-color: var(--maroon-dark) !important;
     }
 
-    /* SEJARAH */
+    /* SEJARAH (kartu putih yang melayang) */
     .history-section {
-        padding: 65px 0;
+        background: #fff;
+        border-radius: 16px;
+        padding: clamp(24px, 4vw, 48px);
+        margin: 70px 0 40px;
     }
 
     .history-image {
         width: 100%;
         height: 350px;
-        object-fit: cover;
         border-radius: 12px;
+        background: url('{{ asset('image/sejarah-coto.jpg') }}') center / cover no-repeat;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, .18);
     }
 
     .history-text {
@@ -96,12 +139,15 @@
         border-radius: 12px;
         padding: 30px 20px;
         height: 100%;
-        box-shadow: 0 3px 15px rgba(0,0,0,.08);
-        transition: .3s;
+        box-shadow: var(--shadow-float);
+        transition: transform .3s ease, box-shadow .3s ease;
     }
 
-    .feature-card:hover {
-        transform: translateY(-5px);
+    @media (hover: hover) {
+        .feature-card:hover {
+            transform: translateY(-6px);
+            box-shadow: var(--shadow-float-hover);
+        }
     }
 
     .feature-icon {
@@ -123,16 +169,16 @@
 
     /* RESPONSIVE */
     @media(max-width: 768px) {
-        .hero-section {
-            min-height: 320px;
-        }
-
-        .hero-section h1 {
-            font-size: 30px;
-        }
-
         .history-image {
             height: 250px;
+        }
+
+        .history-section {
+            margin: 40px 0 24px;
+        }
+
+        .history-text {
+            text-align: left;
         }
     }
 </style>
@@ -140,23 +186,16 @@
 <div class="container">
 
     <!-- HERO SECTION -->
-    <section class="hero-section mb-5">
+    <section class="hero-section floating mb-5">
         <div>
-            <h1>Coto Makassar Gowa</h1>
-
-            <p class="lead">
-                Menyajikan Cita Rasa Kuliner Tradisional Khas Sulawesi Selatan
-            </p>
-
-            <a href="{{ url('/menu') }}"
-               class="btn btn-danger btn-lg mt-3">
+            <a href="{{ url('/menu') }}" class="btn-menu">
                 Lihat Menu Kami
             </a>
         </div>
     </section>
 
     <!-- SEJARAH COTO MAKASSAR -->
-    <section class="history-section">
+    <section class="history-section floating">
 
         <div class="text-center mb-5">
             <h2 class="section-heading">
@@ -171,11 +210,7 @@
         <div class="row align-items-center g-4">
 
             <div class="col-md-6">
-                <img
-                    src="https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=900&q=80"
-                    alt="Hidangan tradisional"
-                    class="history-image"
-                >
+                <div class="history-image" role="img" aria-label="Hidangan Coto Makassar"></div>
             </div>
 
             <div class="col-md-6">
@@ -283,7 +318,7 @@
     </section>
 
     <!-- AJAKAN MELIHAT MENU -->
-    <section class="text-center py-5 my-4 bg-light rounded">
+    <section class="text-center py-5 my-4 bg-light rounded px-3 floating">
 
         <h2 class="fw-bold">
             Nikmati Coto Makassar Favorit Anda!
@@ -293,8 +328,7 @@
             Temukan berbagai pilihan menu makanan dan minuman kami.
         </p>
 
-        <a href="{{ url('/menu') }}"
-           class="btn btn-danger px-4 py-2 mt-2">
+        <a href="{{ url('/menu') }}" class="btn-menu mt-2">
             Lihat Daftar Menu
         </a>
 
