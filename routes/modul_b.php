@@ -22,7 +22,8 @@ Route::post('/pesan', [PesananPublikController::class, 'store'])
     ->middleware('throttle:10,1')
     ->name('pesan.store');
 
-// Halaman sukses setelah pesanan berhasil
+// Link lama /pesan (GET) diarahkan ke katalog
+Route::get('/pesan', fn () => redirect()->route('menu.index', request()->query()));
 Route::get('/pesan/sukses/{pesanan}', [PesananPublikController::class, 'sukses'])
     ->middleware('signed')
     ->name('pesan.sukses');
