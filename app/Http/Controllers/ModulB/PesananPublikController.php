@@ -99,6 +99,11 @@ class PesananPublikController extends Controller
             return $pesanan;
         });
 
+        // Simpan pesanan terakhir supaya ikon "Pesan" bisa kembali ke statusnya
+        session(['pesanan_terakhir' => $pesanan->id]);
+
+        // Link bertanda tangan: hanya pemesan yang memegang link ini yang bisa melihat statusnya
+        return redirect()->to(URL::signedRoute('pesan.sukses', ['pesanan' => $pesanan->id]));
         // Link bertanda tangan: hanya pemesan yang memegang link ini yang bisa melihat statusnya
         return redirect()->to(URL::signedRoute('pesan.sukses', ['pesanan' => $pesanan->id]));
     }

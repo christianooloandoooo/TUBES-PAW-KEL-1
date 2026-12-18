@@ -22,8 +22,18 @@ Route::post('/pesan', [PesananPublikController::class, 'store'])
     ->middleware('throttle:10,1')
     ->name('pesan.store');
 
-// Link lama /pesan (GET) diarahkan ke katalog
-Route::get('/pesan', fn () => redirect()->route('menu.index', request()->query()));
+// Link lama /pesan (GET): ke status pesanan terakhir, atau ke katalog
+Route::get('/pesan', function () {
+    $id = session('pesanan_terakhir');
+
+    if ($id && \App\Models\Pesanan::whereKey($id)->exists()) {
+        return redirect(\Illuminate\Support\Facades\URL::signedRoute('pesan.sukses', ['pesanan' => $id]));
+    }
+
+    return redirect()->route('menu.index', request()->query());
+});
+
+// Halaman sukses setelah pesanan berhasil
 Route::get('/pesan/sukses/{pesanan}', [PesananPublikController::class, 'sukses'])
     ->middleware('signed')
     ->name('pesan.sukses');
@@ -34,6 +44,7 @@ Route::middleware(['auth', 'role:pemilik,staf'])
     ->name('admin.')
     ->group(function () {
 
+        // Pemilik dan Staf
         // Pemilik dan Staf
         Route::get('pesanan', [PesananController::class, 'index'])
             ->name('pesanan.index');
