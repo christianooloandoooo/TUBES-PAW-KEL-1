@@ -32,7 +32,7 @@
 
         <div class="d-grid gap-2 d-sm-flex justify-content-sm-center">
             <a href="{{ request()->fullUrl() }}" class="btn btn-danger">Muat ulang status</a>
-            <a href="{{ route('pesan.create', ['meja' => $pesanan->meja->nomor_meja ?? null]) }}" class="btn btn-outline-secondary">Pesan lagi</a>
+            <a href="{{ url('/menu') }}" class="btn btn-outline-secondary">Pesan lagi</a>
         </div>
         <p class="text-muted small text-center mt-3">Simpan halaman ini untuk memantau status pesananmu. Pembayaran dilakukan di kasir.</p>
     </div>
