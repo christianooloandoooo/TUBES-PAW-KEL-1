@@ -4,6 +4,7 @@ namespace App\Http\Controllers\ModulB;
 
 use App\Http\Controllers\Controller;
 use App\Models\KategoriMenu;
+use App\Models\Meja;
 use Illuminate\Http\Request;
 
 class MenuPublikController extends Controller
@@ -26,6 +27,7 @@ class MenuPublikController extends Controller
         return view('modul_b.publik.menu', [
             'kelompok' => $kelompok,
             'daftarKategori' => KategoriMenu::orderBy('nama_kategori')->get(),
+            'daftarMeja' => Meja::orderBy('nomor_meja')->get(),
         ]);
     }
 }
