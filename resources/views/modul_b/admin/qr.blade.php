@@ -27,7 +27,7 @@
         <div class="col-6 col-md-4 col-lg-3">
             <div class="card shadow-sm h-100 text-center">
                 <div class="card-body">
-                    <div class="qr-box d-flex justify-content-center mb-2" data-path="{{ parse_url(route('menu.index'), PHP_URL_PATH) }}"></div>
+                    <div class="qr-box d-flex justify-content-center mb-2" data-path="{{ parse_url(route('menu.index'), PHP_URL_PATH) ?? '/menu' }}"></div>
                     <div class="fw-semibold">Menu digital</div>
                     <div class="small text-muted">Lihat menu tanpa memesan</div>
                 </div>
@@ -38,7 +38,7 @@
             <div class="col-6 col-md-4 col-lg-3">
                 <div class="card shadow-sm h-100 text-center">
                     <div class="card-body">
-                       data-path="{{ parse_url(route('menu.index'), PHP_...
+                        <div class="qr-box d-flex justify-content-center mb-2" data-path="{{ (parse_url(route('menu.index'), PHP_URL_PATH) ?? '/menu') . '?meja=' . urlencode($meja->nomor_meja) }}"></div>
                         <div class="fw-semibold">Meja {{ $meja->nomor_meja }}</div>
                         <div class="small text-muted">Pesan dari meja ini</div>
                     </div>
