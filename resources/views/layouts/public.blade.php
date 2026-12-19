@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>@yield('title') - Coto Makassar Gowa</title>
+    <title>@yield('title', 'Beranda') - Coto Makassar Gowa</title>
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
@@ -45,6 +45,27 @@
 
         .navbar-brand {
             font-weight: 700;
+            transition: transform .2s ease, opacity .2s ease;
+        }
+
+        .navbar-brand:hover,
+        .navbar-brand:focus-visible {
+            transform: translateY(-1px);
+            opacity: .96;
+        }
+
+        .navbar-brand .brand-badge {
+            width: 34px;
+            height: 34px;
+            background: rgba(255, 255, 255, .16);
+            border: 1px solid rgba(255, 214, 214, .45);
+            transition: background .2s ease, border-color .2s ease;
+        }
+
+        .navbar-brand:hover .brand-badge,
+        .navbar-brand:focus-visible .brand-badge {
+            background: rgba(255, 255, 255, .24);
+            border-color: rgba(255, 214, 214, .75);
         }
 
         .navbar .nav-link:hover {
@@ -165,6 +186,15 @@
             font-weight: 500;
         }
 
+        footer a {
+            color: #680018;
+        }
+
+        footer a:hover {
+            color: var(--merah-utama);
+            text-decoration: underline;
+        }
+
         /* LINK */
         a {
             text-decoration: none;
@@ -188,8 +218,7 @@
     <nav class="navbar navbar-expand-lg navbar-dark">
         <div class="container">
             <a class="navbar-brand fw-bold d-flex align-items-center gap-2 text-white" href="{{ url('/') }}">
-                <span class="d-inline-flex align-items-center justify-content-center rounded-circle text-white"
-                      style="width: 34px; height: 34px; background: rgba(255, 255, 255, .16); border: 1px solid rgba(255, 214, 214, .45);">
+                <span class="brand-badge d-inline-flex align-items-center justify-content-center rounded-circle text-white">
                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"></path>
                         <path d="M7 2v20"></path>
@@ -197,6 +226,10 @@
                     </svg>
                 </span>
                 <span>Coto Makassar <span style="color: #ffd6d6;">Gowa</span></span>
+                <span class="d-none d-lg-inline-block small fw-normal px-2 py-0 rounded-pill"
+                      style="background: rgba(255, 255, 255, .14); color: #ffd6d6;">
+                    Halal
+                </span>
             </a>
 
             <button class="navbar-toggler" type="button"
@@ -218,17 +251,9 @@
 
                     <li class="nav-item">
                         <a class="nav-link nav-icon {{ request()->is('menu*') ? 'active' : '' }}"
-                           href="{{ url('/menu') }}" title="Menu" aria-label="Menu">
+                           href="{{ url('/menu') }}" title="Menu &amp; Pesan" aria-label="Menu &amp; Pesan">
                             <i class="bi bi-book-fill"></i>
-                            <span class="nav-label d-lg-none">Menu</span>
-                        </a>
-                    </li>
-
-                    <li class="nav-item">
-                        <a class="nav-link nav-icon {{ request()->is('pesan*') ? 'active' : '' }}"
-                           href="{{ url('/pesan') }}" title="Pesan" aria-label="Pesan">
-                            <i class="bi bi-bag-fill"></i>
-                            <span class="nav-label d-lg-none">Pesan</span>
+                            <span class="nav-label d-lg-none">Menu &amp; Pesan</span>
                         </a>
                     </li>
 
@@ -268,7 +293,14 @@
 
     <!-- FOOTER -->
     <footer class="text-center py-3">
-        &copy; {{ date('Y') }} Coto Makassar Gowa
+        <div>&copy; {{ date('Y') }} Coto Makassar Gowa</div>
+        <div class="small mt-1">
+            <a href="{{ url('/menu') }}">Menu</a>
+            <span class="mx-1">&middot;</span>
+            <a href="{{ url('/reservasi') }}">Reservasi</a>
+            <span class="mx-1">&middot;</span>
+            <a href="{{ url('/ulasan') }}">Ulasan</a>
+        </div>
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
