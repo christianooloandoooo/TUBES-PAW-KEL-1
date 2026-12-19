@@ -13,9 +13,10 @@ class MenuPublikController extends Controller
     {
         $q = trim((string) $request->input('q'));
         $kategoriId = $request->integer('kategori');
+        $adaKategoriDipilih = $kategoriId > 0 && KategoriMenu::whereKey($kategoriId)->exists();
 
         $kelompok = KategoriMenu::query()
-            ->when($kategoriId > 0, fn ($x) => $x->whereKey($kategoriId))
+            ->when($adaKategoriDipilih, fn ($x) => $x->whereKey($kategoriId))
             ->with(['menu' => function ($m) use ($q) {
                 $m->when($q !== '', fn ($x) => $x->where('nama_menu', 'like', "%{$q}%"))
                     ->orderBy('nama_menu');
@@ -28,6 +29,8 @@ class MenuPublikController extends Controller
             'kelompok' => $kelompok,
             'daftarKategori' => KategoriMenu::orderBy('nama_kategori')->get(),
             'daftarMeja' => Meja::orderBy('nomor_meja')->get(),
+            'q' => $q,
+            'kategoriAktif' => $adaKategoriDipilih ? $kategoriId : null,
         ]);
     }
 }
