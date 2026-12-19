@@ -4,13 +4,14 @@ namespace Database\Seeders;
 
 use App\Models\Menu;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 class MenuSeeder extends Seeder
 {
     public function run(): void
     {
-        if (!Schema::hasTable('menu')) {
+        if (! Schema::hasTable('menu')) {
             return;
         }
 
@@ -27,36 +28,49 @@ class MenuSeeder extends Seeder
             'Kacang' => 4500,
             'Buras' => 7000,
             'Ketupat' => 5000,
-
-            // Harga yang diperbarui
             'Nasi' => 10000,
             'Nasi Putih' => 10000,
             'Tambahan' => 8000,
-
-            // Minuman
             'Jeruk Nipis (Es/Hangat)' => 20000,
             'Teh Manis (Es/Hangat)' => 8000,
             'Jeruk (Es/Hangat)' => 18000,
         ];
 
+        $hasKategoriId = Schema::hasColumn('menu', 'kategori_menu_id');
         $hasStatusMenu = Schema::hasColumn('menu', 'status_menu');
+        $pendamping = ['Buras', 'Ketupat', 'Nasi', 'Nasi Putih', 'Kerupuk', 'Telur', 'Kacang', 'Peyek Kacang', 'Tambahan'];
+
+        $kategoriIds = [];
+        if ($hasKategoriId && Schema::hasTable('kategori_menu')) {
+            $kategoriTable = 'kategori_menu';
+            $namaCol = Schema::hasColumn($kategoriTable, 'nama_kategori') ? 'nama_kategori' : 'nama';
+
+            foreach (['Makanan', 'Minuman', 'Pendamping'] as $kat) {
+                $id = DB::table($kategoriTable)->where($namaCol, $kat)->value('id');
+                if (! $id) {
+                    $id = DB::table($kategoriTable)->insertGetId([$namaCol => $kat]);
+                }
+                $kategoriIds[$kat] = $id;
+            }
+        }
+
+        $fallbackKatId = $kategoriIds['Makanan'] ?? (Schema::hasTable('kategori_menu') ? DB::table('kategori_menu')->min('id') : null);
 
         foreach ($hargaMenu as $nama => $harga) {
-            $menu = Menu::where('nama_menu', $nama)->first();
+            $data = ['harga' => $harga];
 
-            if (!$menu) {
-                continue;
+            if ($hasKategoriId && $fallbackKatId) {
+                $katNama = str_contains($nama, 'Teh') || str_contains($nama, 'Jeruk')
+                    ? 'Minuman'
+                    : (in_array($nama, $pendamping, true) ? 'Pendamping' : 'Makanan');
+                $data['kategori_menu_id'] = $kategoriIds[$katNama] ?? $fallbackKatId;
             }
 
-            $data = [
-                'harga' => $harga,
-            ];
-
-            if ($hasStatusMenu && !$menu->status_menu) {
+            if ($hasStatusMenu) {
                 $data['status_menu'] = 'tersedia';
             }
 
-            $menu->update($data);
+            Menu::updateOrCreate(['nama_menu' => $nama], $data);
         }
     }
 }
