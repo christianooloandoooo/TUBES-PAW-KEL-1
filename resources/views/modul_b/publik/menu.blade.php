@@ -1,4 +1,3 @@
-
 @extends('layouts.public')
 
 @section('title', 'Menu')
@@ -11,17 +10,17 @@
         </div>
     </div>
 
-    {{-- Pencarian dan kategori --}}
-    <form method="GET" class="row g-2 mb-4">
-        <div class="col-12 col-sm-6 col-md-5">
+    {{-- Pencarian, kategori, dan sorting harga --}}
+    <form method="GET" action="{{ route('menu.index') }}" class="row g-2 mb-4">
+        <div class="col-12 col-sm-6 col-md-4">
             <label class="visually-hidden" for="q">Cari menu</label>
             <input id="q" name="q" value="{{ request('q') }}"
                 class="form-control" placeholder="Cari menu, mis. coto">
         </div>
 
-        <div class="col-8 col-sm-4 col-md-4">
+        <div class="col-6 col-sm-3 col-md-3">
             <label class="visually-hidden" for="kategori">Kategori</label>
-            <select id="kategori" name="kategori" class="form-select">
+            <select id="kategori" name="kategori" class="form-select" onchange="this.form.submit()">
                 <option value="">Semua kategori</option>
                 @foreach ($daftarKategori as $k)
                     <option value="{{ $k->id }}"
@@ -32,8 +31,17 @@
             </select>
         </div>
 
-        <div class="col-4 col-sm-2 col-md-3 d-flex gap-2">
-            <button class="btn btn-dark flex-grow-1">Cari</button>
+        <div class="col-6 col-sm-3 col-md-3">
+            <label class="visually-hidden" for="sort">Urutkan</label>
+            <select id="sort" name="sort" class="form-select" onchange="this.form.submit()">
+                <option value="" @selected(request('sort') === null || request('sort') === '')>Urutkan harga</option>
+                <option value="harga_asc" @selected(request('sort') === 'harga_asc')>Harga Terendah</option>
+                <option value="harga_desc" @selected(request('sort') === 'harga_desc')>Harga Tertinggi</option>
+            </select>
+        </div>
+
+        <div class="col-12 col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-dark flex-grow-1">Cari</button>
             <a href="{{ route('menu.index') }}" class="btn btn-outline-secondary">Reset</a>
         </div>
     </form>

@@ -12,14 +12,26 @@ class MenuPublikController extends Controller
     public function index(Request $request)
     {
         $q = trim((string) $request->input('q'));
-        $kategoriId = $request->integer('kategori');
-        $adaKategoriDipilih = $kategoriId > 0 && KategoriMenu::whereKey($kategoriId)->exists();
+        $kategoriRaw = trim((string) $request->input('kategori'));
+        $sort = trim((string) $request->input('sort'));
+
+        $kategoriDipilih = null;
+        if ($kategoriRaw !== '') {
+            $kategoriDipilih = is_numeric($kategoriRaw)
+                ? KategoriMenu::find((int) $kategoriRaw)
+                : KategoriMenu::where('nama_kategori', $kategoriRaw)->first();
+        }
 
         $kelompok = KategoriMenu::query()
-            ->when($adaKategoriDipilih, fn ($x) => $x->whereKey($kategoriId))
-            ->with(['menu' => function ($m) use ($q) {
-                $m->when($q !== '', fn ($x) => $x->where('nama_menu', 'like', "%{$q}%"))
-                    ->orderBy('nama_menu');
+            ->when($kategoriDipilih, fn ($x) => $x->whereKey($kategoriDipilih->id))
+            ->with(['menu' => function ($m) use ($q, $sort) {
+                $m->when($q !== '', fn ($x) => $x->where('nama_menu', 'like', "%{$q}%"));
+
+                match ($sort) {
+                    'harga_asc'  => $m->orderBy('harga', 'asc'),
+                    'harga_desc' => $m->orderBy('harga', 'desc'),
+                    default      => $m->orderBy('nama_menu', 'asc'),
+                };
             }])
             ->orderBy('nama_kategori')
             ->get()
@@ -30,7 +42,8 @@ class MenuPublikController extends Controller
             'daftarKategori' => KategoriMenu::orderBy('nama_kategori')->get(),
             'daftarMeja' => Meja::orderBy('nomor_meja')->get(),
             'q' => $q,
-            'kategoriAktif' => $adaKategoriDipilih ? $kategoriId : null,
+            'kategoriAktif' => $kategoriDipilih?->id,
+            'sort' => $sort,
         ]);
     }
 }
