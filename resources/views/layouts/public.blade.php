@@ -226,10 +226,6 @@
                     </svg>
                 </span>
                 <span>Coto Makassar <span style="color: #ffd6d6;">Gowa</span></span>
-                <span class="d-none d-lg-inline-block small fw-normal px-2 py-0 rounded-pill"
-                      style="background: rgba(255, 255, 255, .14); color: #ffd6d6;">
-                    Halal
-                </span>
             </a>
 
             <button class="navbar-toggler" type="button"
