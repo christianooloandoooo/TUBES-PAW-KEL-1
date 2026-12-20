@@ -35,6 +35,7 @@ Route::middleware(['auth', 'role:pemilik,staf'])->prefix('admin')->name('admin.'
     // Khusus Pemilik
     Route::middleware('role:pemilik')->group(function () {
         Route::resource('meja', MejaController::class)->only(['create', 'store', 'edit', 'update', 'destroy']);
+        Route::patch('ulasan/{ulasan}/moderasi', [AdminUlasanController::class, 'moderasi'])->name('ulasan.moderasi');
         Route::delete('ulasan/{ulasan}', [AdminUlasanController::class, 'destroy'])->name('ulasan.destroy');
     });
 });

@@ -38,8 +38,13 @@
             @forelse ($daftar as $r)
                 <tr>
                     <td>{{ $r->tanggal_reservasi->format('d-m-Y') }}</td>
-                    <td>{{ substr($r->waktu_reservasi, 0, 5) }}</td>
-                    <td>{{ $r->nama_pelanggan }}</td>
+                    <td>{{ substr($r->waktu_reservasi, 0, 5) }} <span class="text-muted small">({{ $r->durasi_menit ?? 120 }}m)</span></td>
+                    <td>
+                        <div>{{ $r->nama_pelanggan }}</div>
+                        @if ($r->catatan)
+                            <div class="small text-muted">{{ $r->catatan }}</div>
+                        @endif
+                    </td>
                     <td>{{ $r->no_hp }}</td>
                     <td>{{ $r->jumlah_orang }}</td>
                     <td>{{ $r->meja->nomor_meja }}</td>

@@ -16,11 +16,14 @@ class Reservasi extends Model
         'tanggal_reservasi',
         'waktu_reservasi',
         'jumlah_orang',
+        'durasi_menit',
+        'catatan',
         'status_reservasi',
     ];
 
     protected $casts = [
         'tanggal_reservasi' => 'date',
+        'durasi_menit' => 'integer',
     ];
 
     public function meja(): BelongsTo

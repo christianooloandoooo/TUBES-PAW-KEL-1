@@ -106,11 +106,16 @@
         .btn-outline-danger {
             color: var(--merah-utama) !important;
             border-color: var(--merah-utama) !important;
+            border-radius: 8px;
         }
 
         .btn-outline-danger:hover {
             background: var(--merah-utama) !important;
             color: white !important;
+        }
+
+        .btn-outline-secondary {
+            border-radius: 8px;
         }
 
         /* CARD */

@@ -7,6 +7,7 @@ use App\Models\Meja;
 use App\Models\Reservasi;
 use App\Support\ReservasiMeja;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class ReservasiController extends Controller
 {
@@ -33,29 +34,43 @@ class ReservasiController extends Controller
     /** Input manual oleh staf (pelanggan reservasi lewat telepon atau datang langsung). */
     public function create()
     {
-        return view('modul_c.admin.reservasi.form', ['daftarMeja' => Meja::orderBy('nomor_meja')->get()]);
+        return view('modul_c.admin.reservasi.form', [
+            'daftarMeja' => Meja::orderBy('nomor_meja')->get(),
+            'slotJam' => ReservasiMeja::slotJam(),
+            'durasiPilihan' => ReservasiMeja::DURASI_PILIHAN,
+        ]);
     }
 
     public function store(Request $request)
     {
+        $request->merge([
+            'no_hp' => ReservasiMeja::bersihkanNoHp($request->input('no_hp')),
+        ]);
+
         $data = $request->validate([
             'nama_pelanggan' => 'required|string|max:100',
             'no_hp' => ['required', 'regex:/^(\+62|62|0)8[0-9]{7,12}$/'],
             'tanggal_reservasi' => 'required|date|after_or_equal:today',
-            'waktu_reservasi' => 'required|date_format:H:i|after_or_equal:'.ReservasiMeja::JAM_BUKA.'|before_or_equal:'.ReservasiMeja::JAM_TUTUP,
+            'waktu_reservasi' => ['required', 'date_format:H:i', Rule::in(ReservasiMeja::slotJam())],
             'jumlah_orang' => 'required|integer|min:1|max:50',
+            'durasi_menit' => ['nullable', 'integer', Rule::in(array_keys(ReservasiMeja::DURASI_PILIHAN))],
+            'catatan' => 'nullable|string|max:500',
             'meja_id' => 'required|exists:meja,id',
         ], [
             'no_hp.regex' => 'Nomor HP tidak valid (contoh: 081234567890).',
-            'waktu_reservasi.after_or_equal' => 'Jam reservasi minimal '.ReservasiMeja::JAM_BUKA.'.',
-            'waktu_reservasi.before_or_equal' => 'Jam reservasi maksimal '.ReservasiMeja::JAM_TUTUP.'.',
+            'waktu_reservasi.in' => 'Jam reservasi harus pada slot '.ReservasiMeja::JAM_BUKA.' s.d. '.ReservasiMeja::LAST_SEATING.'.',
         ]);
+
+        $durasiMenit = (int) ($data['durasi_menit'] ?? ReservasiMeja::DURASI_MENIT);
+        $data['durasi_menit'] = $durasiMenit;
+        $data['no_hp'] = ReservasiMeja::normalisasiNoHp($data['no_hp']);
+        $data['catatan'] = isset($data['catatan']) && trim($data['catatan']) !== '' ? trim($data['catatan']) : null;
 
         $meja = Meja::findOrFail($data['meja_id']);
         if ($meja->kapasitas < $data['jumlah_orang']) {
             return back()->withInput()->withErrors(['meja_id' => 'Kapasitas meja '.$meja->nomor_meja.' hanya '.$meja->kapasitas.' orang.']);
         }
-        if (! ReservasiMeja::mejaBebas($meja->id, $data['tanggal_reservasi'], $data['waktu_reservasi'])) {
+        if (! ReservasiMeja::mejaBebas($meja->id, $data['tanggal_reservasi'], $data['waktu_reservasi'], null, $durasiMenit)) {
             return back()->withInput()->withErrors(['meja_id' => 'Meja '.$meja->nomor_meja.' sudah dipesan di sekitar jam tersebut.']);
         }
 

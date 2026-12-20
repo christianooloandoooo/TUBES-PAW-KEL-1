@@ -22,7 +22,12 @@
                     </div>
                     <div class="col mb-3">
                         <label class="form-label">Jam</label>
-                        <input type="time" name="waktu_reservasi" value="{{ old('waktu_reservasi') }}" class="form-control" required>
+                        <select name="waktu_reservasi" class="form-select" required>
+                            <option value="">Pilih slot jam</option>
+                            @foreach ($slotJam as $slot)
+                                <option value="{{ $slot }}" @selected(old('waktu_reservasi') === $slot)>{{ $slot }}</option>
+                            @endforeach
+                        </select>
                     </div>
                 </div>
                 <div class="row">
@@ -31,14 +36,26 @@
                         <input type="number" min="1" max="50" name="jumlah_orang" value="{{ old('jumlah_orang', 2) }}" class="form-control" required>
                     </div>
                     <div class="col mb-3">
-                        <label class="form-label">Meja</label>
-                        <select name="meja_id" class="form-select" required>
-                            <option value="">Pilih meja</option>
-                            @foreach ($daftarMeja as $m)
-                                <option value="{{ $m->id }}" @selected(old('meja_id') == $m->id)>Meja {{ $m->nomor_meja }} ({{ $m->kapasitas }} orang)</option>
+                        <label class="form-label">Durasi</label>
+                        <select name="durasi_menit" class="form-select" required>
+                            @foreach ($durasiPilihan as $menit => $labelDurasi)
+                                <option value="{{ $menit }}" @selected((int) old('durasi_menit', 120) === $menit)>{{ $labelDurasi }}</option>
                             @endforeach
                         </select>
                     </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Meja</label>
+                    <select name="meja_id" class="form-select" required>
+                        <option value="">Pilih meja</option>
+                        @foreach ($daftarMeja as $m)
+                            <option value="{{ $m->id }}" @selected(old('meja_id') == $m->id)>Meja {{ $m->nomor_meja }} ({{ $m->kapasitas }} orang)</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Catatan Khusus (opsional)</label>
+                    <textarea name="catatan" rows="2" maxlength="500" class="form-control" placeholder="Kursi anak, alergi, pre-order, dll.">{{ old('catatan') }}</textarea>
                 </div>
                 <button class="btn btn-danger">Simpan</button>
                 <a href="{{ route('admin.reservasi.index') }}" class="btn btn-link">Batal</a>
