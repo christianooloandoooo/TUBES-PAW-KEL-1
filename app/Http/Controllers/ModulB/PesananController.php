@@ -65,4 +65,12 @@ class PesananController extends Controller
         return back()->with('success', 'Pesanan #'.$pesanan->id.' sekarang berstatus '
             .StatusPesanan::label($pesanan->status_pesanan).'.');
     }
+
+    public function destroy(Pesanan $pesanan)
+    {
+        $nomor = $pesanan->id;
+        $pesanan->delete();
+
+        return back()->with('success', 'Pesanan #'.$nomor.' berhasil dihapus.');
+    }
 }

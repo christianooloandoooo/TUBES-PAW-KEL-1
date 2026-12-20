@@ -55,6 +55,9 @@ Route::middleware(['auth', 'role:pemilik,staf'])
         Route::patch('pesanan/{pesanan}/status', [PesananController::class, 'updateStatus'])
             ->name('pesanan.status');
 
+        Route::delete('pesanan/{pesanan}', [PesananController::class, 'destroy'])
+            ->name('pesanan.destroy');
+
         Route::get('qr', [QrController::class, 'index'])
             ->name('qr.index');
 

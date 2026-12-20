@@ -60,7 +60,13 @@
                         <td class="text-end">{{ $p->detail_count }}</td>
                         <td class="text-end text-nowrap">Rp {{ number_format($p->total, 0, ',', '.') }}</td>
                         <td><span class="badge {{ StatusPesanan::badge($p->status_pesanan) }}">{{ StatusPesanan::label($p->status_pesanan) }}</span></td>
-                        <td class="text-end"><a href="{{ route('admin.pesanan.show', $p) }}" class="btn btn-sm btn-outline-primary">Detail</a></td>
+                        <td class="text-end text-nowrap">
+                            <a href="{{ route('admin.pesanan.show', $p) }}" class="btn btn-sm btn-outline-primary">Detail</a>
+                            <form method="POST" action="{{ route('admin.pesanan.destroy', $p) }}" class="d-inline" onsubmit="return confirm('Hapus pesanan #{{ $p->id }}?')">
+                                @csrf @method('DELETE')
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Hapus</button>
+                            </form>
+                        </td>
                     </tr>
                 @empty
                     <tr><td colspan="8" class="text-center text-muted py-4">Belum ada pesanan yang cocok dengan filter ini.</td></tr>
