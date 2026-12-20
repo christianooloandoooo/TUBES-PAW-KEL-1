@@ -36,41 +36,52 @@ class PesananPublikController extends Controller
         $request->validate([
             'meja_id' => 'required|exists:meja,id',
             'nama_pelanggan' => 'nullable|string|max:100',
-            'items' => 'required|array',
-            'items.*' => 'nullable|integer|min:0|max:50',
+            'items' => 'required|array|min:1',
+            'items.*.menu_id' => 'required|integer|exists:menu,id',
+            'items.*.qty' => 'required|integer|min:1|max:50',
+            'items.*.note' => 'nullable|string|max:150',
         ], [
             'meja_id.required' => 'Pilih nomor meja dulu.',
             'meja_id.exists' => 'Nomor meja tidak ditemukan.',
             'items.required' => 'Pilih minimal satu menu.',
-            'items.*.integer' => 'Jumlah harus berupa angka bulat.',
-            'items.*.max' => 'Jumlah per menu maksimal 50.',
+            'items.*.qty.min' => 'Jumlah per item minimal 1.',
+            'items.*.qty.max' => 'Jumlah per menu maksimal 50.',
+            'items.*.note.max' => 'Catatan per item maksimal 150 karakter.',
         ]);
 
-        // Ambil hanya menu dengan jumlah > 0
-        $items = [];
-        foreach ($request->input('items') as $menuId => $jumlah) {
-            if ((int) $jumlah > 0) {
-                $items[(int) $menuId] = (int) $jumlah;
+        $lineItems = [];
+        foreach ($request->input('items', []) as $row) {
+            $qty = (int) ($row['qty'] ?? 0);
+            if ($qty < 1) {
+                continue;
             }
+            $note = isset($row['note']) ? trim((string) $row['note']) : '';
+            $lineItems[] = [
+                'menu_id' => (int) $row['menu_id'],
+                'qty' => $qty,
+                'note' => $note !== '' ? $note : null,
+            ];
         }
 
-        if (empty($items)) {
+        if (empty($lineItems)) {
             return back()->withInput()->withErrors(['items' => 'Pilih minimal satu menu.']);
         }
 
-        // Harga selalu diambil dari database, bukan dari input pelanggan
-        $menus = Menu::whereIn('id', array_keys($items))
+        $menuIds = array_values(array_unique(array_column($lineItems, 'menu_id')));
+
+        // Harga selalu diambil dan dihitung ulang di server dari database
+        $menus = Menu::whereIn('id', $menuIds)
             ->where('status_menu', 'tersedia')
             ->get()
             ->keyBy('id');
 
-        if ($menus->count() !== count($items)) {
+        if ($menus->count() !== count($menuIds)) {
             return back()->withInput()->withErrors([
                 'items' => 'Ada menu yang sudah habis atau tidak tersedia. Muat ulang halaman lalu pilih lagi.',
             ]);
         }
 
-        $pesanan = DB::transaction(function () use ($request, $items, $menus) {
+        $pesanan = DB::transaction(function () use ($request, $lineItems, $menus) {
             $pesanan = Pesanan::create([
                 'meja_id' => $request->input('meja_id'),
                 'nama_pelanggan' => $request->filled('nama_pelanggan') ? trim($request->input('nama_pelanggan')) : null,
@@ -80,15 +91,16 @@ class PesananPublikController extends Controller
             ]);
 
             $total = 0;
-            foreach ($items as $menuId => $jumlah) {
-                $harga = (float) $menus[$menuId]->harga;
-                $subtotal = round($harga * $jumlah, 2);
+            foreach ($lineItems as $item) {
+                $harga = (float) $menus[$item['menu_id']]->harga;
+                $subtotal = round($harga * $item['qty'], 2);
 
                 $pesanan->detail()->create([
-                    'menu_id' => $menuId,
-                    'jumlah' => $jumlah,
+                    'menu_id' => $item['menu_id'],
+                    'jumlah' => $item['qty'],
                     'harga_satuan' => $harga,
                     'subtotal' => $subtotal,
+                    'note' => $item['note'],
                 ]);
 
                 $total += $subtotal;
@@ -99,12 +111,8 @@ class PesananPublikController extends Controller
             return $pesanan;
         });
 
-        // Simpan pesanan terakhir supaya ikon "Pesan" bisa kembali ke statusnya
         session(['pesanan_terakhir' => $pesanan->id]);
 
-        // Link bertanda tangan: hanya pemesan yang memegang link ini yang bisa melihat statusnya
-        return redirect()->to(URL::signedRoute('pesan.sukses', ['pesanan' => $pesanan->id]));
-        // Link bertanda tangan: hanya pemesan yang memegang link ini yang bisa melihat statusnya
         return redirect()->to(URL::signedRoute('pesan.sukses', ['pesanan' => $pesanan->id]));
     }
 

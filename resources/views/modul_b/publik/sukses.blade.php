@@ -18,9 +18,14 @@
         <div class="card shadow-sm mb-3">
             <ul class="list-group list-group-flush">
                 @foreach ($pesanan->detail as $d)
-                    <li class="list-group-item d-flex justify-content-between">
-                        <span>{{ $d->jumlah }} x {{ $d->menu->nama_menu ?? '(menu dihapus)' }}</span>
-                        <span>Rp {{ number_format($d->subtotal, 0, ',', '.') }}</span>
+                    <li class="list-group-item d-flex justify-content-between align-items-start gap-2">
+                        <div>
+                            <div class="fw-semibold">{{ $d->jumlah }} x {{ $d->menu->nama_menu ?? '(menu dihapus)' }}</div>
+                            @if ($d->note)
+                                <div class="small text-muted fst-italic">Catatan: "{{ $d->note }}"</div>
+                            @endif
+                        </div>
+                        <span class="text-nowrap">Rp {{ number_format($d->subtotal, 0, ',', '.') }}</span>
                     </li>
                 @endforeach
                 <li class="list-group-item d-flex justify-content-between fw-bold">

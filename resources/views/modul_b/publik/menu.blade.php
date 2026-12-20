@@ -2,6 +2,20 @@
 
 @section('title', 'Menu')
 
+@push('styles')
+<style>
+    input.no-spinner::-webkit-outer-spin-button,
+    input.no-spinner::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+    input.no-spinner[type="number"] {
+        -moz-appearance: textfield;
+        appearance: textfield;
+    }
+</style>
+@endpush
+
 @section('content')
     <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
         <div>
@@ -66,6 +80,7 @@
     {{-- Form pemesanan --}}
     <form id="form-pemesanan" method="POST" action="{{ route('pesan.store') }}">
         @csrf
+        <div id="hidden-items-container"></div>
 
         @forelse ($kelompok as $kat)
             <h4 class="mt-4 mb-3">{{ $kat->nama_kategori }}</h4>
@@ -74,7 +89,6 @@
                 @foreach ($kat->menu as $m)
                     @php
                         $habis = $m->status_menu === 'habis';
-                        $jumlah = $habis ? 0 : old('items.'.$m->id, 0);
                     @endphp
 
                     <div class="col">
@@ -108,13 +122,24 @@
                                 @endif
 
                                 <div class="mt-auto">
-                                    <div class="fw-bold text-danger fs-5 mb-3">
+                                    <div class="fw-bold text-danger fs-5 mb-2">
                                         Rp {{ number_format($m->harga, 0, ',', '.') }}
                                     </div>
 
-                                    <label class="form-label small fw-semibold">
-                                        Jumlah pesanan
-                                    </label>
+                                    {{-- Daftar line item terpisah untuk menu ini (jika ada catatan berbeda) --}}
+                                    <div class="d-flex flex-column gap-1 mb-2" data-saved-list="{{ $m->id }}"></div>
+
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <label class="form-label small fw-semibold mb-0" for="qty-{{ $m->id }}">
+                                            Jumlah pesanan
+                                        </label>
+                                        <button type="button"
+                                            class="btn btn-link btn-sm p-0 text-decoration-none text-danger toggle-note-btn"
+                                            data-note-toggle="{{ $m->id }}"
+                                            @disabled($habis)>
+                                            + Catatan
+                                        </button>
+                                    </div>
 
                                     <div class="input-group">
                                         <button type="button"
@@ -128,11 +153,11 @@
                                         <input
                                             id="qty-{{ $m->id }}"
                                             type="number"
-                                            name="items[{{ $m->id }}]"
-                                            class="form-control text-center qty"
-                                            value="{{ $jumlah }}"
+                                            class="form-control text-center qty no-spinner"
+                                            value="0"
                                             min="0"
                                             max="50"
+                                            data-menu-id="{{ $m->id }}"
                                             data-nama="{{ $m->nama_menu }}"
                                             data-harga="{{ (float) $m->harga }}"
                                             @disabled($habis)
@@ -144,6 +169,20 @@
                                             data-step="1"
                                             @disabled($habis)>
                                             +
+                                        </button>
+                                    </div>
+
+                                    {{-- Panel catatan opsional per item --}}
+                                    <div class="mt-2 p-2 bg-light rounded border d-none" data-note-box="{{ $m->id }}">
+                                        <input type="text"
+                                            class="form-control form-control-sm mb-2 item-note-input"
+                                            data-note-input="{{ $m->id }}"
+                                            maxlength="150"
+                                            placeholder="Catatan (opsional)...">
+                                        <button type="button"
+                                            class="btn btn-outline-danger btn-sm w-100 split-item-btn"
+                                            data-split-menu="{{ $m->id }}">
+                                            + Pisah dengan catatan berbeda
                                         </button>
                                     </div>
                                 </div>
@@ -202,6 +241,7 @@
         {{-- Ringkasan pesanan --}}
         <div class="position-sticky bottom-0 bg-white border rounded shadow p-3 mt-4"
             style="z-index:10">
+            <div id="summary-badges" class="d-flex flex-wrap gap-2 mb-2 d-none"></div>
 
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
                 <div>
@@ -238,10 +278,6 @@
                 </div>
 
                 <div class="modal-body">
-                    <p class="text-muted small mb-3">
-                        Periksa kembali daftar menu dan informasi meja sebelum pesanan dikirim ke dapur.
-                    </p>
-
                     <div class="bg-light rounded-3 p-3 mb-3 small">
                         <div class="d-flex justify-content-between mb-1">
                             <span class="text-muted">Nama Pelanggan</span>
@@ -266,11 +302,11 @@
 
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
-                        Ubah Pesanan
+                        Ubah Lagi
                     </button>
                     <button type="button" class="btn btn-danger" id="btn-konfirmasi-pesan">
                         <i class="bi bi-check2-circle me-1"></i>
-                        Konfirmasi &amp; Kirim Pesanan
+                        Ya, Pesan Sekarang
                     </button>
                 </div>
             </div>
@@ -282,12 +318,15 @@
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const formPemesanan = document.getElementById('form-pemesanan');
-    const inputs = document.querySelectorAll('.qty');
+    const hiddenContainer = document.getElementById('hidden-items-container');
+    const qtyInputs = document.querySelectorAll('.qty');
     const totalEl = document.getElementById('total');
     const itemEl = document.getElementById('jumlah-item');
+    const summaryBadgesEl = document.getElementById('summary-badges');
     const tombolPesan = document.getElementById('btn-pesan');
 
-    const modalEl = document.getElementById('modalKonfirmasiPesanan');
+    const konfirmasiModalEl = document.getElementById('modalKonfirmasiPesanan');
+    const konfirmasiModal = (konfirmasiModalEl && typeof bootstrap !== 'undefined') ? new bootstrap.Modal(konfirmasiModalEl) : null;
     const konfirmasiNamaEl = document.getElementById('konfirmasi-nama');
     const konfirmasiMejaEl = document.getElementById('konfirmasi-meja');
     const konfirmasiDaftarEl = document.getElementById('konfirmasi-daftar-menu');
@@ -297,53 +336,199 @@ document.addEventListener('DOMContentLoaded', function () {
     const namaInput = document.getElementById('nama_pelanggan');
     const mejaSelect = document.getElementById('meja_id');
 
+    // Line item tersimpan (untuk catatan yang dipisah per item)
+    let savedLineItems = [];
+    let manualNoteOpen = {};
     let sudahKonfirmasi = false;
-    const modalKonfirmasi = (modalEl && typeof bootstrap !== 'undefined')
-        ? new bootstrap.Modal(modalEl)
-        : null;
-
-    function jumlahAman(input) {
-        const nilai = parseInt(input.value, 10) || 0;
-        return Math.max(0, Math.min(50, nilai));
-    }
 
     function formatRupiah(angka) {
-        return 'Rp ' + angka.toLocaleString('id-ID');
+        return 'Rp ' + Math.round(angka || 0).toLocaleString('id-ID');
     }
 
-    function kumpulkanPesanan() {
-        const items = [];
-        let total = 0;
-        let jumlahItem = 0;
+    function qtyAman(val) {
+        const n = parseInt(val, 10) || 0;
+        return Math.max(0, Math.min(50, n));
+    }
 
-        inputs.forEach(function (input) {
-            const jumlah = jumlahAman(input);
-            const harga = parseFloat(input.dataset.harga) || 0;
-            const subtotal = jumlah * harga;
+    function getNoteBox(menuId) {
+        return document.querySelector(`[data-note-box="${menuId}"]`);
+    }
 
-            if (jumlah > 0) {
-                items.push({
-                    nama: input.dataset.nama || 'Menu',
-                    jumlah: jumlah,
-                    harga: harga,
-                    subtotal: subtotal
-                });
-            }
+    function getNoteInput(menuId) {
+        return document.querySelector(`[data-note-input="${menuId}"]`);
+    }
 
-            total += subtotal;
-            jumlahItem += jumlah;
+    function getQtyInput(menuId) {
+        return document.getElementById(`qty-${menuId}`);
+    }
+
+    function updateNoteVisibility(menuId) {
+        const qty = qtyAman(getQtyInput(menuId)?.value);
+        const box = getNoteBox(menuId);
+        if (!box) return;
+        const shouldShow = qty > 0 || Boolean(manualNoteOpen[menuId]);
+        box.classList.toggle('d-none', !shouldShow);
+    }
+
+    function kumpulkanSemuaItem() {
+        const all = [];
+
+        savedLineItems.forEach((it, idx) => {
+            all.push({
+                ...it,
+                source: 'saved',
+                savedIndex: idx,
+                subtotal: it.harga * it.qty,
+            });
         });
 
-        return { items: items, total: total, jumlahItem: jumlahItem };
+        qtyInputs.forEach((input) => {
+            const qty = qtyAman(input.value);
+            if (qty <= 0) return;
+
+            const menuId = parseInt(input.dataset.menuId, 10);
+            const harga = parseFloat(input.dataset.harga) || 0;
+            const note = (getNoteInput(menuId)?.value || '').trim();
+
+            all.push({
+                menu_id: menuId,
+                nama: input.dataset.nama || 'Menu',
+                harga,
+                qty,
+                note,
+                source: 'active',
+                subtotal: harga * qty,
+            });
+        });
+
+        const total = all.reduce((acc, it) => acc + it.subtotal, 0);
+        const jumlahItem = all.reduce((acc, it) => acc + it.qty, 0);
+
+        return { items: all, total, jumlahItem };
+    }
+
+    function renderSavedListsAndSummary(ringkasan) {
+        document.querySelectorAll('[data-saved-list]').forEach((container) => {
+            const menuId = parseInt(container.dataset.menuList || container.dataset.savedList, 10);
+            container.innerHTML = '';
+
+            savedLineItems.forEach((it, idx) => {
+                if (it.menu_id !== menuId) return;
+
+                const row = document.createElement('div');
+                row.className = 'd-flex justify-content-between align-items-center gap-2 bg-light border rounded px-2 py-1 small';
+
+                const text = document.createElement('span');
+                text.textContent = `${it.qty}x` + (it.note ? ` · ${it.note}` : ' · Tanpa catatan');
+
+                const btns = document.createElement('div');
+                btns.className = 'd-flex gap-1 flex-shrink-0';
+
+                const editBtn = document.createElement('button');
+                editBtn.type = 'button';
+                editBtn.className = 'btn btn-sm btn-outline-secondary py-0 px-2';
+                editBtn.textContent = 'Edit';
+                editBtn.addEventListener('click', () => editSavedItem(idx));
+
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'btn btn-sm btn-outline-danger py-0 px-2';
+                delBtn.textContent = '×';
+                delBtn.addEventListener('click', () => {
+                    savedLineItems.splice(idx, 1);
+                    hitungTotal();
+                });
+
+                btns.appendChild(editBtn);
+                btns.appendChild(delBtn);
+                row.appendChild(text);
+                row.appendChild(btns);
+                container.appendChild(row);
+            });
+        });
+
+        summaryBadgesEl.innerHTML = '';
+        if (ringkasan.items.length === 0) {
+            summaryBadgesEl.classList.add('d-none');
+            return;
+        }
+
+        summaryBadgesEl.classList.remove('d-none');
+        ringkasan.items.forEach((it) => {
+            const badge = document.createElement('button');
+            badge.type = 'button';
+            badge.className = 'btn btn-sm btn-light border text-start';
+            badge.title = 'Klik untuk edit catatan';
+            badge.textContent = `${it.qty}x ${it.nama}` + (it.note ? ` (${it.note})` : '');
+            badge.addEventListener('click', () => {
+                if (it.source === 'saved') {
+                    editSavedItem(it.savedIndex);
+                } else {
+                    manualNoteOpen[it.menu_id] = true;
+                    updateNoteVisibility(it.menu_id);
+                    const noteInput = getNoteInput(it.menu_id);
+                    noteInput?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    noteInput?.focus();
+                }
+            });
+            summaryBadgesEl.appendChild(badge);
+        });
+    }
+
+    function editSavedItem(idx) {
+        const target = savedLineItems[idx];
+        if (!target) return;
+
+        const qtyInput = getQtyInput(target.menu_id);
+        const noteInput = getNoteInput(target.menu_id);
+        const curQty = qtyAman(qtyInput?.value);
+        const curNote = (noteInput?.value || '').trim();
+
+        savedLineItems.splice(idx, 1);
+
+        if (curQty > 0) {
+            savedLineItems.push({
+                menu_id: target.menu_id,
+                nama: target.nama,
+                harga: target.harga,
+                qty: curQty,
+                note: curNote,
+            });
+        }
+
+        if (qtyInput) qtyInput.value = target.qty;
+        if (noteInput) noteInput.value = target.note;
+        manualNoteOpen[target.menu_id] = true;
+        updateNoteVisibility(target.menu_id);
+        hitungTotal();
+        noteInput?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        noteInput?.focus();
     }
 
     function hitungTotal() {
-        const ringkasan = kumpulkanPesanan();
-
+        const ringkasan = kumpulkanSemuaItem();
         totalEl.textContent = formatRupiah(ringkasan.total);
         itemEl.textContent = ringkasan.jumlahItem;
-
         tombolPesan.disabled = ringkasan.jumlahItem === 0;
+        renderSavedListsAndSummary(ringkasan);
+    }
+
+    function sinkronkanHiddenInputs(items) {
+        hiddenContainer.innerHTML = '';
+        items.forEach((item, index) => {
+            const fields = {
+                menu_id: item.menu_id,
+                qty: item.qty,
+                note: item.note || '',
+            };
+            Object.entries(fields).forEach(([key, val]) => {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = `items[${index}][${key}]`;
+                input.value = val;
+                hiddenContainer.appendChild(input);
+            });
+        });
     }
 
     function isiModalKonfirmasi(ringkasan) {
@@ -358,21 +543,22 @@ document.addEventListener('DOMContentLoaded', function () {
         konfirmasiTotalEl.textContent = formatRupiah(ringkasan.total);
 
         konfirmasiDaftarEl.innerHTML = '';
-        ringkasan.items.forEach(function (item) {
+        ringkasan.items.forEach((item) => {
             const li = document.createElement('li');
             li.className = 'list-group-item d-flex justify-content-between align-items-start gap-2';
 
             const kiri = document.createElement('div');
             const judul = document.createElement('div');
             judul.className = 'fw-semibold';
-            judul.textContent = item.nama;
-
-            const rincian = document.createElement('div');
-            rincian.className = 'small text-muted';
-            rincian.textContent = item.jumlah + ' x ' + formatRupiah(item.harga);
-
+            judul.textContent = `${item.qty}x ${item.nama}`;
             kiri.appendChild(judul);
-            kiri.appendChild(rincian);
+
+            if (item.note) {
+                const noteEl = document.createElement('div');
+                noteEl.className = 'small text-muted fst-italic';
+                noteEl.textContent = `Catatan: "${item.note}"`;
+                kiri.appendChild(noteEl);
+            }
 
             const kanan = document.createElement('span');
             kanan.className = 'fw-semibold text-nowrap';
@@ -384,63 +570,94 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    document.querySelectorAll('[data-step]').forEach(function (button) {
-        button.addEventListener('click', function () {
+    document.querySelectorAll('[data-step]').forEach((button) => {
+        button.addEventListener('click', () => {
             const input = document.getElementById(button.dataset.target);
+            const menuId = parseInt(input.dataset.menuId, 10);
             const perubahan = parseInt(button.dataset.step, 10);
-
-            input.value = Math.max(
-                0,
-                Math.min(50, jumlahAman(input) + perubahan)
-            );
-
+            input.value = qtyAman(qtyAman(input.value) + perubahan);
+            updateNoteVisibility(menuId);
             hitungTotal();
         });
     });
 
-    inputs.forEach(function (input) {
+    qtyInputs.forEach((input) => {
+        input.addEventListener('input', () => {
+            const menuId = parseInt(input.dataset.menuId, 10);
+            input.value = qtyAman(input.value);
+            updateNoteVisibility(menuId);
+            hitungTotal();
+        });
+    });
+
+    document.querySelectorAll('[data-note-toggle]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const menuId = parseInt(btn.dataset.noteToggle, 10);
+            manualNoteOpen[menuId] = !manualNoteOpen[menuId];
+            updateNoteVisibility(menuId);
+            if (manualNoteOpen[menuId]) {
+                getNoteInput(menuId)?.focus();
+            }
+        });
+    });
+
+    document.querySelectorAll('.item-note-input').forEach((input) => {
         input.addEventListener('input', hitungTotal);
     });
 
-    if (formPemesanan) {
-        formPemesanan.addEventListener('submit', function (e) {
-            if (sudahKonfirmasi) {
-                return;
-            }
+    document.querySelectorAll('[data-split-menu]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const menuId = parseInt(btn.dataset.splitMenu, 10);
+            const qtyInput = getQtyInput(menuId);
+            const noteInput = getNoteInput(menuId);
+            const qty = qtyAman(qtyInput?.value);
+            if (qty <= 0) return;
 
-            const ringkasan = kumpulkanPesanan();
-            if (ringkasan.jumlahItem === 0) {
-                e.preventDefault();
-                return;
-            }
+            const note = (noteInput?.value || '').trim();
+            const existingIdx = savedLineItems.findIndex((it) => it.menu_id === menuId && it.note === note);
 
-            e.preventDefault();
-
-            if (modalKonfirmasi) {
-                isiModalKonfirmasi(ringkasan);
-                modalKonfirmasi.show();
+            if (existingIdx >= 0) {
+                savedLineItems[existingIdx].qty = qtyAman(savedLineItems[existingIdx].qty + qty);
             } else {
-                const daftarTeks = ringkasan.items
-                    .map(function (item) {
-                        return '- ' + item.jumlah + 'x ' + item.nama + ' (' + formatRupiah(item.subtotal) + ')';
-                    })
-                    .join('\n');
-
-                if (window.confirm('Konfirmasi Pesanan:\n' + daftarTeks + '\n\nTotal: ' + formatRupiah(ringkasan.total))) {
-                    sudahKonfirmasi = true;
-                    formPemesanan.submit();
-                }
+                savedLineItems.push({
+                    menu_id: menuId,
+                    nama: qtyInput.dataset.nama || 'Menu',
+                    harga: parseFloat(qtyInput.dataset.harga) || 0,
+                    qty,
+                    note,
+                });
             }
-        });
-    }
 
-    if (tombolKonfirmasi && formPemesanan) {
-        tombolKonfirmasi.addEventListener('click', function () {
-            tombolKonfirmasi.disabled = true;
-            sudahKonfirmasi = true;
-            formPemesanan.submit();
+            qtyInput.value = 0;
+            if (noteInput) noteInput.value = '';
+            manualNoteOpen[menuId] = false;
+            updateNoteVisibility(menuId);
+            hitungTotal();
         });
-    }
+    });
+
+    formPemesanan?.addEventListener('submit', (e) => {
+        if (sudahKonfirmasi) return;
+        e.preventDefault();
+
+        const ringkasan = kumpulkanSemuaItem();
+        if (ringkasan.jumlahItem === 0) return;
+
+        if (konfirmasiModal) {
+            isiModalKonfirmasi(ringkasan);
+            konfirmasiModal.show();
+        }
+    });
+
+    tombolKonfirmasi?.addEventListener('click', () => {
+        const ringkasan = kumpulkanSemuaItem();
+        if (ringkasan.jumlahItem === 0) return;
+
+        sinkronkanHiddenInputs(ringkasan.items);
+        tombolKonfirmasi.disabled = true;
+        sudahKonfirmasi = true;
+        formPemesanan.submit();
+    });
 
     hitungTotal();
 });
