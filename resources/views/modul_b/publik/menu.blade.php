@@ -64,7 +64,7 @@
     @endif
 
     {{-- Form pemesanan --}}
-    <form method="POST" action="{{ route('pesan.store') }}">
+    <form id="form-pemesanan" method="POST" action="{{ route('pesan.store') }}">
         @csrf
 
         @forelse ($kelompok as $kat)
@@ -133,6 +133,7 @@
                                             value="{{ $jumlah }}"
                                             min="0"
                                             max="50"
+                                            data-nama="{{ $m->nama_menu }}"
                                             data-harga="{{ (float) $m->harga }}"
                                             @disabled($habis)
                                         >
@@ -223,37 +224,164 @@
             </div>
         </div>
     </form>
+
+    {{-- Modal Konfirmasi Pesanan --}}
+    <div class="modal fade" id="modalKonfirmasiPesanan" tabindex="-1" aria-labelledby="modalKonfirmasiPesananLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header text-white" style="background: #a80024;">
+                    <h5 class="modal-title text-white fw-bold" id="modalKonfirmasiPesananLabel">
+                        <i class="bi bi-receipt-cutoff me-1"></i>
+                        Konfirmasi Pesanan
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+
+                <div class="modal-body">
+                    <p class="text-muted small mb-3">
+                        Periksa kembali daftar menu dan informasi meja sebelum pesanan dikirim ke dapur.
+                    </p>
+
+                    <div class="bg-light rounded-3 p-3 mb-3 small">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="text-muted">Nama Pelanggan</span>
+                            <span class="fw-semibold" id="konfirmasi-nama">-</span>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span class="text-muted">Nomor Meja</span>
+                            <span class="fw-semibold" id="konfirmasi-meja">-</span>
+                        </div>
+                    </div>
+
+                    <h6 class="fw-bold mb-2">Daftar Menu yang Dipesan</h6>
+                    <ul class="list-group mb-3" id="konfirmasi-daftar-menu"></ul>
+
+                    <div class="d-flex justify-content-between align-items-center border-top pt-2">
+                        <span class="text-muted small">
+                            Total (<span id="konfirmasi-jumlah-item">0</span> item)
+                        </span>
+                        <span class="fw-bold fs-5 text-danger" id="konfirmasi-total">Rp 0</span>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                        Ubah Pesanan
+                    </button>
+                    <button type="button" class="btn btn-danger" id="btn-konfirmasi-pesan">
+                        <i class="bi bi-check2-circle me-1"></i>
+                        Konfirmasi &amp; Kirim Pesanan
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 @endsection
 
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    const formPemesanan = document.getElementById('form-pemesanan');
     const inputs = document.querySelectorAll('.qty');
     const totalEl = document.getElementById('total');
     const itemEl = document.getElementById('jumlah-item');
     const tombolPesan = document.getElementById('btn-pesan');
+
+    const modalEl = document.getElementById('modalKonfirmasiPesanan');
+    const konfirmasiNamaEl = document.getElementById('konfirmasi-nama');
+    const konfirmasiMejaEl = document.getElementById('konfirmasi-meja');
+    const konfirmasiDaftarEl = document.getElementById('konfirmasi-daftar-menu');
+    const konfirmasiJumlahItemEl = document.getElementById('konfirmasi-jumlah-item');
+    const konfirmasiTotalEl = document.getElementById('konfirmasi-total');
+    const tombolKonfirmasi = document.getElementById('btn-konfirmasi-pesan');
+    const namaInput = document.getElementById('nama_pelanggan');
+    const mejaSelect = document.getElementById('meja_id');
+
+    let sudahKonfirmasi = false;
+    const modalKonfirmasi = (modalEl && typeof bootstrap !== 'undefined')
+        ? new bootstrap.Modal(modalEl)
+        : null;
 
     function jumlahAman(input) {
         const nilai = parseInt(input.value, 10) || 0;
         return Math.max(0, Math.min(50, nilai));
     }
 
-    function hitungTotal() {
+    function formatRupiah(angka) {
+        return 'Rp ' + angka.toLocaleString('id-ID');
+    }
+
+    function kumpulkanPesanan() {
+        const items = [];
         let total = 0;
         let jumlahItem = 0;
 
         inputs.forEach(function (input) {
             const jumlah = jumlahAman(input);
             const harga = parseFloat(input.dataset.harga) || 0;
+            const subtotal = jumlah * harga;
 
-            total += jumlah * harga;
+            if (jumlah > 0) {
+                items.push({
+                    nama: input.dataset.nama || 'Menu',
+                    jumlah: jumlah,
+                    harga: harga,
+                    subtotal: subtotal
+                });
+            }
+
+            total += subtotal;
             jumlahItem += jumlah;
         });
 
-        totalEl.textContent = 'Rp ' + total.toLocaleString('id-ID');
-        itemEl.textContent = jumlahItem;
+        return { items: items, total: total, jumlahItem: jumlahItem };
+    }
 
-        tombolPesan.disabled = jumlahItem === 0;
+    function hitungTotal() {
+        const ringkasan = kumpulkanPesanan();
+
+        totalEl.textContent = formatRupiah(ringkasan.total);
+        itemEl.textContent = ringkasan.jumlahItem;
+
+        tombolPesan.disabled = ringkasan.jumlahItem === 0;
+    }
+
+    function isiModalKonfirmasi(ringkasan) {
+        const nama = namaInput ? namaInput.value.trim() : '';
+        const mejaText = mejaSelect && mejaSelect.selectedIndex >= 0
+            ? mejaSelect.options[mejaSelect.selectedIndex].text.trim()
+            : '-';
+
+        konfirmasiNamaEl.textContent = nama !== '' ? nama : 'Tidak diisi';
+        konfirmasiMejaEl.textContent = mejaText || '-';
+        konfirmasiJumlahItemEl.textContent = ringkasan.jumlahItem;
+        konfirmasiTotalEl.textContent = formatRupiah(ringkasan.total);
+
+        konfirmasiDaftarEl.innerHTML = '';
+        ringkasan.items.forEach(function (item) {
+            const li = document.createElement('li');
+            li.className = 'list-group-item d-flex justify-content-between align-items-start gap-2';
+
+            const kiri = document.createElement('div');
+            const judul = document.createElement('div');
+            judul.className = 'fw-semibold';
+            judul.textContent = item.nama;
+
+            const rincian = document.createElement('div');
+            rincian.className = 'small text-muted';
+            rincian.textContent = item.jumlah + ' x ' + formatRupiah(item.harga);
+
+            kiri.appendChild(judul);
+            kiri.appendChild(rincian);
+
+            const kanan = document.createElement('span');
+            kanan.className = 'fw-semibold text-nowrap';
+            kanan.textContent = formatRupiah(item.subtotal);
+
+            li.appendChild(kiri);
+            li.appendChild(kanan);
+            konfirmasiDaftarEl.appendChild(li);
+        });
     }
 
     document.querySelectorAll('[data-step]').forEach(function (button) {
@@ -273,6 +401,46 @@ document.addEventListener('DOMContentLoaded', function () {
     inputs.forEach(function (input) {
         input.addEventListener('input', hitungTotal);
     });
+
+    if (formPemesanan) {
+        formPemesanan.addEventListener('submit', function (e) {
+            if (sudahKonfirmasi) {
+                return;
+            }
+
+            const ringkasan = kumpulkanPesanan();
+            if (ringkasan.jumlahItem === 0) {
+                e.preventDefault();
+                return;
+            }
+
+            e.preventDefault();
+
+            if (modalKonfirmasi) {
+                isiModalKonfirmasi(ringkasan);
+                modalKonfirmasi.show();
+            } else {
+                const daftarTeks = ringkasan.items
+                    .map(function (item) {
+                        return '- ' + item.jumlah + 'x ' + item.nama + ' (' + formatRupiah(item.subtotal) + ')';
+                    })
+                    .join('\n');
+
+                if (window.confirm('Konfirmasi Pesanan:\n' + daftarTeks + '\n\nTotal: ' + formatRupiah(ringkasan.total))) {
+                    sudahKonfirmasi = true;
+                    formPemesanan.submit();
+                }
+            }
+        });
+    }
+
+    if (tombolKonfirmasi && formPemesanan) {
+        tombolKonfirmasi.addEventListener('click', function () {
+            tombolKonfirmasi.disabled = true;
+            sudahKonfirmasi = true;
+            formPemesanan.submit();
+        });
+    }
 
     hitungTotal();
 });
