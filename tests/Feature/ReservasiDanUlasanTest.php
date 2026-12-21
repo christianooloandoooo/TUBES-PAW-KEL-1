@@ -24,8 +24,8 @@ class ReservasiDanUlasanTest extends TestCase
         $getResponse = $this->get(route('reservasi.create'));
         $getResponse->assertStatus(200);
         $getResponse->assertSee('Slot Jam Kedatangan');
-        $getResponse->assertSee('08:00 WITA');
-        $getResponse->assertSee('21:00 WITA');
+        $getResponse->assertSee('08:00 WIB');
+        $getResponse->assertSee('21:00 WIB');
         $getResponse->assertSee('Perkiraan Durasi Kunjungan');
         $getResponse->assertSee('Catatan Khusus');
 
@@ -57,6 +57,7 @@ class ReservasiDanUlasanTest extends TestCase
         $suksesResponse->assertSee('Menunggu Konfirmasi Staf');
         $suksesResponse->assertSee('Meja M01');
         $suksesResponse->assertSee('Butuh kursi anak');
+        $suksesResponse->assertSee('12:00 WIB');
     }
 
     public function test_reservasi_menolak_slot_di_luar_jam_buka_tanggal_lampau_dan_double_booking(): void
@@ -120,6 +121,7 @@ class ReservasiDanUlasanTest extends TestCase
             'durasi_menit' => 60,
         ]);
         $aman->assertRedirect();
+
         $this->assertSame(2, Reservasi::count());
     }
 
@@ -138,15 +140,17 @@ class ReservasiDanUlasanTest extends TestCase
             'website' => 'https://spam.example',
         ]);
         $botResponse->assertSessionHasErrors('nama_pengunjung');
+
         $this->assertSame(0, Ulasan::count());
 
-        // Ulasan dengan kata terlarang atau link masuk antrian moderasi (tidak langsung tampil publik)
+        // Ulasan dengan kata terlarang atau link masuk antrian moderasi
         $flaggedResponse = $this->post(route('ulasan.store'), [
             'nama_pengunjung' => 'User Link',
             'rating' => 1,
             'komentar' => 'Cek promo di https://promo.example',
         ]);
         $flaggedResponse->assertRedirect(route('ulasan.index'));
+
         $this->assertDatabaseHas('ulasan', [
             'nama_pengunjung' => 'User Link',
             'status_moderasi' => Ulasan::STATUS_MENUNGGU,
@@ -179,10 +183,13 @@ class ReservasiDanUlasanTest extends TestCase
 
         // Pemilik dapat memoderasi ulasan di admin
         $pemilik = User::factory()->create(['role' => 'pemilik']);
+
         $ulasanFlagged = Ulasan::where('nama_pengunjung', 'User Link')->firstOrFail();
 
         $this->actingAs($pemilik)
-            ->patch(route('admin.ulasan.moderasi', $ulasanFlagged), ['status_moderasi' => Ulasan::STATUS_TAMPIL])
+            ->patch(route('admin.ulasan.moderasi', $ulasanFlagged), [
+                'status_moderasi' => Ulasan::STATUS_TAMPIL,
+            ])
             ->assertRedirect();
 
         $this->assertDatabaseHas('ulasan', [

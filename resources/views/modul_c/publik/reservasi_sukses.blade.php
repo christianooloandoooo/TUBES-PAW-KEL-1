@@ -1,3 +1,4 @@
+
 @extends('layouts.public')
 @section('title', 'Reservasi Terkirim')
 @section('content')
@@ -49,14 +50,35 @@
         <div class="card shadow-sm mb-3">
             <div class="card-body">
                 <table class="table table-sm mb-0">
-                    <tr><th style="width:40%">Kode Reservasi</th><td>#{{ $reservasi->id }}</td></tr>
-                    <tr><th>Tanggal</th><td>{{ $reservasi->tanggal_reservasi->format('d-m-Y') }}</td></tr>
-                    <tr><th>Jam Kedatangan</th><td>{{ substr($reservasi->waktu_reservasi, 0, 5) }} WITA</td></tr>
-                    <tr><th>Perkiraan Durasi</th><td>{{ \App\Support\ReservasiMeja::DURASI_PILIHAN[$reservasi->durasi_menit] ?? (($reservasi->durasi_menit ?: 120).' menit') }}</td></tr>
-                    <tr><th>Jumlah Orang</th><td>{{ $reservasi->jumlah_orang }} orang</td></tr>
-                    <tr><th>No HP / WhatsApp</th><td>{{ $reservasi->no_hp }}</td></tr>
+                    <tr>
+                        <th style="width:40%">Kode Reservasi</th>
+                        <td>#{{ $reservasi->id }}</td>
+                    </tr>
+                    <tr>
+                        <th>Tanggal</th>
+                        <td>{{ $reservasi->tanggal_reservasi->format('d-m-Y') }}</td>
+                    </tr>
+                    <tr>
+                        <th>Jam Kedatangan</th>
+                        <td>{{ substr($reservasi->waktu_reservasi, 0, 5) }} WIB</td>
+                    </tr>
+                    <tr>
+                        <th>Perkiraan Durasi</th>
+                        <td>{{ \App\Support\ReservasiMeja::DURASI_PILIHAN[$reservasi->durasi_menit] ?? (($reservasi->durasi_menit ?: 120).' menit') }}</td>
+                    </tr>
+                    <tr>
+                        <th>Jumlah Orang</th>
+                        <td>{{ $reservasi->jumlah_orang }} orang</td>
+                    </tr>
+                    <tr>
+                        <th>No HP / WhatsApp</th>
+                        <td>{{ $reservasi->no_hp }}</td>
+                    </tr>
                     @if ($reservasi->catatan)
-                        <tr><th>Catatan Khusus</th><td>{{ $reservasi->catatan }}</td></tr>
+                        <tr>
+                            <th>Catatan Khusus</th>
+                            <td>{{ $reservasi->catatan }}</td>
+                        </tr>
                     @endif
                 </table>
             </div>
@@ -66,6 +88,9 @@
             <a href="{{ request()->fullUrl() }}" class="btn btn-danger">Muat Ulang Status</a>
             <a href="{{ route('home') }}" class="btn btn-outline-secondary">Kembali ke Beranda</a>
         </div>
-        <p class="text-muted small text-center mt-3">Simpan halaman ini untuk memantau status konfirmasi reservasi Anda.</p>
+
+        <p class="text-muted small text-center mt-3">
+            Simpan halaman ini untuk memantau status konfirmasi reservasi Anda.
+        </p>
     </div>
 @endsection
