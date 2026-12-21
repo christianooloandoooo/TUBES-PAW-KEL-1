@@ -38,14 +38,14 @@ class MenuSeeder extends Seeder
 
         $hasKategoriId = Schema::hasColumn('menu', 'kategori_menu_id');
         $hasStatusMenu = Schema::hasColumn('menu', 'status_menu');
-        $pendamping = ['Buras', 'Ketupat', 'Nasi', 'Nasi Putih', 'Kerupuk', 'Telur', 'Kacang', 'Peyek Kacang', 'Tambahan'];
+        $sideDish = ['Buras', 'Ketupat', 'Nasi', 'Nasi Putih', 'Kerupuk', 'Telur', 'Kacang', 'Peyek Kacang', 'Tambahan'];
 
         $kategoriIds = [];
         if ($hasKategoriId && Schema::hasTable('kategori_menu')) {
             $kategoriTable = 'kategori_menu';
             $namaCol = Schema::hasColumn($kategoriTable, 'nama_kategori') ? 'nama_kategori' : 'nama';
 
-            foreach (['Makanan', 'Minuman', 'Pendamping'] as $kat) {
+            foreach (['Makanan', 'Minuman', 'Side Dish'] as $kat) {
                 $id = DB::table($kategoriTable)->where($namaCol, $kat)->value('id');
                 if (! $id) {
                     $id = DB::table($kategoriTable)->insertGetId([$namaCol => $kat]);
@@ -62,7 +62,7 @@ class MenuSeeder extends Seeder
             if ($hasKategoriId && $fallbackKatId) {
                 $katNama = str_contains($nama, 'Teh') || str_contains($nama, 'Jeruk')
                     ? 'Minuman'
-                    : (in_array($nama, $pendamping, true) ? 'Pendamping' : 'Makanan');
+                    : (in_array($nama, $sideDish, true) ? 'Side Dish' : 'Makanan');
                 $data['kategori_menu_id'] = $kategoriIds[$katNama] ?? $fallbackKatId;
             }
 

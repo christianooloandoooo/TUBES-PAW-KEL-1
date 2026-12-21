@@ -90,6 +90,9 @@ class PesananPublikController extends Controller
                 'waktu_pesan' => now(),
             ]);
 
+            // Meja otomatis jadi "Terpakai" begitu pelanggan memesan
+            Meja::whereKey($request->input('meja_id'))->update(['status_meja' => 'terpakai']);
+
             $total = 0;
             foreach ($lineItems as $item) {
                 $harga = (float) $menus[$item['menu_id']]->harga;
